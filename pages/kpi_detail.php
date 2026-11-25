@@ -22,7 +22,7 @@ $page_title = 'KPI DETAIL — ' . strtoupper($kpi_tabs[$active_kpi]);
     <meta name="viewport" content="width=1920">
     <title>KPI Detail — YWK Dashboard</title>
     <link rel="stylesheet" href="../assets/css/style.css">
-    <link rel="stylesheet" href="../assets/css/themes/editorial.css">
+    <link rel="stylesheet" href="../assets/css/themes/batik-sogan.css">
     <script src="https://cdn.jsdelivr.net/npm/apexcharts@3.45.2/dist/apexcharts.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>

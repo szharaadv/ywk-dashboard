@@ -15,7 +15,7 @@ $cur_month = (int)date('n');
     <meta name="viewport" content="width=1920">
     <title>Kaizen Analytics — YWK Dashboard</title>
     <link rel="stylesheet" href="../assets/css/style.css">
-    <link rel="stylesheet" href="../assets/css/themes/editorial.css">
+    <link rel="stylesheet" href="../assets/css/themes/batik-sogan.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
     <style>

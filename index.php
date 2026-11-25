@@ -19,7 +19,7 @@ $ppm_total = count(array_filter(
     <title>YWK Dashboard</title>
     <link rel="stylesheet" href="assets/css/style.css">
     <!-- ===== TEMA aktif — ganti file ini untuk rotasi tema ===== -->
-    <link rel="stylesheet" href="assets/css/themes/editorial.css">
+    <link rel="stylesheet" href="assets/css/themes/batik-sogan.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/apexcharts/3.45.2/apexcharts.min.js"></script>
     <style>
@@ -386,6 +386,10 @@ const CHART_TEXT = cssVar('--th-chart-text') || '#6b7280';
 const CHART_GRID = cssVar('--th-chart-grid') || '#f0f0f0';
 const CHART_MODE = cssVar('--th-chart-mode') || 'light';
 const CAPTURE_BG = cssVar('--th-capture-bg') || '#ffffff';
+const C1 = cssVar('--th-c1') || '#8cbab7';
+const C2 = cssVar('--th-c2') || '#1500d1';
+const C3 = cssVar('--th-c3') || '#ff5900';
+const C4 = cssVar('--th-c4') || '#F59E0B';
 if (window.Chart) {
     Chart.defaults.color = CHART_TEXT;
     Chart.defaults.borderColor = CHART_GRID;
@@ -751,7 +755,7 @@ function renderProductivityChart(lineMap, sec) {
             { name: `Pass Rate FY${yb} (%)`, type: 'line', data: ALL_FY_TS.map((t,i) => ({ x:t, y:merged.pass25[i] })) },
             { name: `Pass Rate FY${yc} (%)`, type: 'line', data: ALL_FY_TS.map((t,i) => ({ x:t, y:merged.pass26[i] })) },
         ],
-        colors: ['#8cbab7', '#1500d1', '#ff5900', '#F59E0B'],
+        colors: [C1, C2, C3, C4],
         theme: { mode: CHART_MODE },
         grid: { borderColor: CHART_GRID, strokeDashArray: 2 },
         legend: {
@@ -915,15 +919,15 @@ function renderITOChart(el, j) {
             labels: j.labels || MONTHS_FY,
             datasets: [
                 { type:'bar', label:'Inventory ' + yr(lastFy), data: amt[lastFy] || [],
-                  backgroundColor:'rgba(140,186,183,0.8)', yAxisID:'yAmt', order:2 },
+                  backgroundColor:C1+'cc', yAxisID:'yAmt', order:2 },
                 { type:'bar', label:'Inventory ' + yr(curFy), data: amt[curFy] || [],
-                  backgroundColor:'rgba(21,0,209,0.5)', yAxisID:'yAmt', order:2 },
+                  backgroundColor:C2+'80', yAxisID:'yAmt', order:2 },
                 { type:'line', label:'ITO ' + yr(lastFy), data: days[lastFy] || [],
-                  borderColor:'#ff5900', backgroundColor:'#ff5900', borderWidth:2,
+                  borderColor:C3, backgroundColor:C3, borderWidth:2,
                   pointRadius:2, pointHoverRadius:4, tension:0.3, spanGaps:false,
                   yAxisID:'yDays', order:1 },
                 { type:'line', label:'ITO ' + yr(curFy), data: days[curFy] || [],
-                  borderColor:'#F59E0B', backgroundColor:'#F59E0B', borderWidth:2,
+                  borderColor:C4, backgroundColor:C4, borderWidth:2,
                   pointRadius:2, pointHoverRadius:4, tension:0.3, spanGaps:false,
                   yAxisID:'yDays', order:1 },
             ]

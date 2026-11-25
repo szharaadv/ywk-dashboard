@@ -11,6 +11,10 @@
     --th-chart-grid: #f0f0f0;
     --th-chart-mode: light;
     --th-capture-bg: #ffffff;
+    --th-c1: #8cbab7;   /* seri bar 1 (FY lalu) */
+    --th-c2: #1500d1;   /* seri bar 2 (FY kini) */
+    --th-c3: #ff5900;   /* seri garis 1 */
+    --th-c4: #F59E0B;   /* seri garis 2 */
 }
 
 html, body {

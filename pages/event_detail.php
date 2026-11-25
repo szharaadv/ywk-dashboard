@@ -11,7 +11,7 @@ $page_title = 'YWK EVENT';
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>YWK Event — Dashboard</title>
     <link rel="stylesheet" href="../assets/css/style.css">
-    <link rel="stylesheet" href="../assets/css/themes/editorial.css">
+    <link rel="stylesheet" href="../assets/css/themes/batik-sogan.css">
     <style>
         /* Override global overflow untuk halaman ini */
         html, body { overflow:auto !important; height:auto !important; min-height:100vh; }

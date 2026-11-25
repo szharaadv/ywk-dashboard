@@ -1,0 +1,114 @@
+/* =====================================================================
+   THEME: BATIK SOGAN  ·  coklat soga + krem gading + indigo & emas
+   ---------------------------------------------------------------------
+   Ganti tema: ubah <link ...batik-sogan.css> di index.php & pages/*.
+   ===================================================================== */
+/* Font utama: Meiryo (font sistem Windows — tidak perlu di-import) */
+
+:root {
+    --th-card: #fffdf8;
+    --th-inset: #f1eadd;
+    --th-text: #3a2a18;
+    --th-muted: #8a7a5f;
+    --th-line: #e3d5bd;
+    --th-accent: #8a3324;
+    --th-accent-soft: #f0e4cf;
+    --th-chart-text: #8a7a5f;
+    --th-chart-grid: #ece0c9;
+    --th-chart-mode: light;
+    --th-capture-bg: #fffdf8;
+    --th-serif: 'Meiryo', 'Meiryo UI', 'Yu Gothic UI', 'Segoe UI', sans-serif;
+    --th-gold: #c9a24a;
+    --th-indigo: #26407a;
+    --th-c1: #c9b48a;   /* taupe soga (bar FY lalu) */
+    --th-c2: #26407a;   /* indigo (bar FY kini) */
+    --th-c3: #8a3324;   /* soga merah (garis 1) */
+    --th-c4: #c9a24a;   /* emas (garis 2) */
+}
+
+/* ---- Page: krem + motif batik kawung halus ---- */
+body {
+    font-family: 'Meiryo', 'Meiryo UI', 'Yu Gothic UI', 'Segoe UI', Arial, sans-serif !important;
+    background-color: #f3ecdf !important;
+    background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='54' height='54'><g fill='none' stroke='%23b9975f' stroke-opacity='0.34' stroke-width='1' stroke-linecap='round'><path d='M27 18.5V35.5M18.5 27H35.5M21 21l12 12M33 21l-12 12'/><path d='M0 -8.5V8.5M-8.5 0H8.5M-6 -6l12 12M6 -6l-12 12'/><path d='M54 -8.5V8.5M45.5 0H62.5M48 -6l12 12M60 -6l-12 12'/><path d='M0 45.5V62.5M-8.5 54H8.5M-6 48l12 12M6 48l-12 12'/><path d='M54 45.5V62.5M45.5 54H62.5M48 48l12 12M60 48l-12 12'/></g><g fill='%23b9975f' fill-opacity='0.30'><circle cx='27' cy='27' r='1.5'/><circle cx='0' cy='0' r='1.5'/><circle cx='54' cy='0' r='1.5'/><circle cx='0' cy='54' r='1.5'/><circle cx='54' cy='54' r='1.5'/><circle cx='13.5' cy='13.5' r='1'/><circle cx='40.5' cy='13.5' r='1'/><circle cx='13.5' cy='40.5' r='1'/><circle cx='40.5' cy='40.5' r='1'/></g></svg>") !important;
+    color: var(--th-text) !important;
+}
+
+/* ---- Topbar: coklat tua + garis batik (emas-soga-indigo) ---- */
+.topbar {
+    background-image:
+        url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='54' height='54'><g fill='none' stroke='%23d9ad4e' stroke-opacity='0.30' stroke-width='1' stroke-linecap='round'><path d='M27 18.5V35.5M18.5 27H35.5M21 21l12 12M33 21l-12 12'/><path d='M0 -8.5V8.5M-8.5 0H8.5M-6 -6l12 12M6 -6l-12 12'/><path d='M54 -8.5V8.5M45.5 0H62.5M48 -6l12 12M60 -6l-12 12'/><path d='M0 45.5V62.5M-8.5 54H8.5M-6 48l12 12M6 48l-12 12'/><path d='M54 45.5V62.5M45.5 54H62.5M48 48l12 12M60 48l-12 12'/></g><g fill='%23d9ad4e' fill-opacity='0.26'><circle cx='27' cy='27' r='1.5'/><circle cx='0' cy='0' r='1.5'/><circle cx='54' cy='0' r='1.5'/><circle cx='0' cy='54' r='1.5'/><circle cx='54' cy='54' r='1.5'/><circle cx='13.5' cy='13.5' r='1'/><circle cx='40.5' cy='13.5' r='1'/><circle cx='13.5' cy='40.5' r='1'/><circle cx='40.5' cy='40.5' r='1'/></g></svg>"),
+        linear-gradient(135deg, #3f2c17 0%, #4a3420 55%, #574026 100%) !important;
+    border-bottom: 3px solid var(--th-gold) !important;
+    border-image: linear-gradient(90deg, var(--th-gold), var(--th-accent), var(--th-indigo)) 1 !important;
+    box-shadow: 0 3px 14px rgba(40,26,10,0.22);
+}
+.topbar-title { font-family: var(--th-serif); font-weight: 700 !important; font-size: 18px; color: #f6ecd8 !important; letter-spacing: 0.01em; }
+.topbar-subtitle { color: #c3ac86 !important; }
+.topbar-controls select {
+    background: rgba(255,255,255,0.14) !important; color: #fff !important;
+    border: 1px solid rgba(201,162,74,0.45) !important;
+}
+.kpi-glass {
+    background: rgba(0,0,0,0.16) !important;
+    border: 1px solid rgba(201,162,74,0.28) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);
+}
+.kpi-glass:hover { background: rgba(0,0,0,0.26) !important; }
+.kpi-glass-label { color: #cbb189 !important; }
+.kpi-glass-value { font-family: var(--th-serif); color: #f3e7cf !important; }
+.kpi-glass-sub .ok  { color: #a9c98f !important; }
+.kpi-glass-sub .bad { color: #e6b3a8 !important; }
+
+/* ---- Cards ---- */
+.card {
+    background: var(--th-card) !important;
+    border: 1px solid var(--th-line) !important;
+    border-radius: 10px !important;
+    box-shadow: 0 1px 3px rgba(74,52,32,0.06);
+}
+.card-title { font-family: var(--th-serif); font-weight: 700 !important; color: var(--th-text) !important; letter-spacing: 0.02em; }
+.detail-link { color: var(--th-accent) !important; }
+
+/* ---- Info bar ---- */
+.info-bar { background: var(--th-card) !important; border: 1px solid var(--th-line) !important; }
+.live-date, .issues-label, .fy-label { color: var(--th-muted) !important; }
+#top-gaps span { background: var(--th-accent-soft) !important; color: var(--th-accent) !important; }
+
+/* ---- Kaizen ---- */
+.ksb-label { background: var(--th-accent) !important; }
+.ksb-stat { color: var(--th-muted) !important; border-right-color: var(--th-line) !important; }
+.ksb-stat strong { color: var(--th-text) !important; }
+.ksb-stat .highlight { color: #4e7d3a !important; }
+.kaizen-table thead tr, .kaizen-table thead th { background: var(--th-inset) !important; }
+.kaizen-table th { color: var(--th-muted) !important; }
+.kaizen-table td { color: var(--th-text) !important; border-bottom-color: var(--th-line) !important; }
+.kaizen-table tbody tr:hover { background: #faf4e8 !important; }
+.kaizen-table td.title-col { color: var(--th-indigo) !important; font-weight: 600; }
+.kaizen-table td.score-col { color: var(--th-text) !important; }
+.status-approved    { background: var(--th-accent-soft) !important; color: var(--th-accent) !important; }
+.status-implemented { background: #e7eef6 !important; color: var(--th-indigo) !important; }
+.status-open        { background: #f6ecd0 !important; color: #8a5a12 !important; }
+
+/* ---- Buttons / select ---- */
+.ppm-btn { background: var(--th-inset) !important; border: 1px solid var(--th-line) !important; color: var(--th-text) !important; }
+.ppm-btn:hover { background: var(--th-accent) !important; border-color: var(--th-accent) !important; color: #fff !important; }
+select { background: var(--th-card); color: var(--th-text); border: 1px solid var(--th-line); }
+.topbar-controls select { background: rgba(255,255,255,0.14) !important; color: #fff !important; }
+.content-wrapper select { background: var(--th-card) !important; color: var(--th-text) !important; border: 1px solid var(--th-line) !important; }
+#ito-capture { background: var(--th-inset) !important; border: 1px solid var(--th-line) !important; }
+#ito-capture:hover { background: var(--th-accent) !important; }
+
+/* ---- Detail pages ---- */
+.metric-card { background: var(--th-card) !important; border: 1px solid var(--th-line) !important; }
+.metric-value { font-family: var(--th-serif); color: var(--th-text) !important; }
+.metric-label { color: var(--th-muted) !important; }
+.tab-nav { background: var(--th-card) !important; border: 1px solid var(--th-line) !important; }
+.tab-item { color: var(--th-muted) !important; }
+.tab-item:hover { background: var(--th-inset) !important; color: var(--th-text) !important; }
+.tab-item.active { background: var(--th-accent) !important; color: #fff !important; }
+.badge-blue { background: var(--th-accent-soft) !important; color: var(--th-accent) !important; }
+.badge-gray { background: var(--th-inset) !important; color: var(--th-muted) !important; }
+.winner-card { background: var(--th-card) !important; border-color: var(--th-line) !important; }
+.winner-card-no-img { background: var(--th-inset) !important; }
+.prod-line-card { background: var(--th-card) !important; border-color: var(--th-line) !important; }

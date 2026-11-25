@@ -14,7 +14,7 @@ $page_title = 'KAIZEN SHEET';
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Kaizen Detail — YWK Dashboard</title>
     <link rel="stylesheet" href="../assets/css/style.css">
-    <link rel="stylesheet" href="../assets/css/themes/editorial.css">
+    <link rel="stylesheet" href="../assets/css/themes/batik-sogan.css">
     <style>
         html, body { height:100vh; overflow:hidden; }
         .dashboard { height:100vh; display:flex; flex-direction:column; overflow:hidden; }

@@ -9,6 +9,8 @@ $db           = getDB();
 $total_slides = count(array_filter(glob(__DIR__ . '/../assets/ppm-slides/slide-*') ?: [], fn($f) => in_array(strtolower(pathinfo($f, PATHINFO_EXTENSION)), ['jpg', 'jpeg', 'png'])));
 $total_event  = $db->query("SELECT COUNT(*) FROM ywk_event")->fetchColumn();
 $total_kaizen = $db->query("SELECT COUNT(*) FROM kaizen_sheet")->fetchColumn();
+try { $total_kaizen_sub = $db->query("SELECT COUNT(*) FROM kaizen_submission")->fetchColumn(); }
+catch (Exception $e) { $total_kaizen_sub = 0; }
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -152,6 +154,14 @@ $total_kaizen = $db->query("SELECT COUNT(*) FROM kaizen_sheet")->fetchColumn();
                 <div class="menu-title">Kaizen Sheet</div>
                 <div class="menu-sub">Upload data kaizen via Excel & kelola kaizen sheet</div>
                 <div class="stat-badge"><?= $total_kaizen ?> kaizen</div>
+            </div>
+        </a>
+        <a href="kaizen/analytics.php" class="menu-card">
+            <div class="menu-icon">📊</div>
+            <div>
+                <div class="menu-title">Kaizen Analytics</div>
+                <div class="menu-sub">Import submission kaizen (NIK, Nama, Dept, Category, Score) &amp; headcount</div>
+                <div class="stat-badge"><?= $total_kaizen_sub ?> submission</div>
             </div>
         </a>
     </div>

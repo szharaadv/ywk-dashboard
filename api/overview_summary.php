@@ -64,13 +64,15 @@ if ($lp_or) {
 $case_sum = "(COALESCE(ltifr,0) + COALESCE(tifr,0) + COALESCE(severity,0))";
 
 // Hari tanpa accident: restart dari 0 setiap ada case, tidak tergantung filter tahun.
-// kpi_safety hanya menyimpan bulan, jadi selama bulan kejadian = 0 hari dan
-// hitungan mulai naik setelah akhir bulan tersebut.
+// Dihitung dari accident_date; kalau tanggalnya kosong, dari akhir bulan kejadian.
 $last_accident_date = '2025-05-28'; // accident terakhir sebelum data tercatat di kpi_safety
-$last_case = $db->query("SELECT MAX(periode) AS lp FROM kpi_safety WHERE $case_sum > 0")->fetch()['lp'] ?? null;
-if ($last_case && date('Y-m', strtotime($last_case)) > substr($last_accident_date, 0, 7)) {
-    $last_accident_date = date('Y-m-t', strtotime($last_case));
-}
+$has_date  = $db->query("SHOW COLUMNS FROM kpi_safety LIKE 'accident_date'")->fetch();
+$date_expr = $has_date ? 'COALESCE(accident_date, LAST_DAY(periode))' : 'LAST_DAY(periode)';
+$last_case = $db->query("
+    SELECT MAX($date_expr) AS d FROM kpi_safety
+    WHERE $case_sum > 0 AND periode > '$last_accident_date'
+")->fetch()['d'] ?? null;
+if ($last_case) $last_accident_date = $last_case;
 $today     = new DateTime('today');
 $last_acc  = new DateTime($last_accident_date);
 $days_safe = $last_acc >= $today ? 0 : (int)$today->diff($last_acc)->days;

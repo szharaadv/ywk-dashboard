@@ -5,6 +5,11 @@ requireAdminLogin();
 require_once __DIR__ . '/../../config/db.php';
 $db = getDB();
 
+// Kolom tanggal kejadian: ditambahkan otomatis sekali kalau belum ada
+if (!$db->query("SHOW COLUMNS FROM kpi_safety LIKE 'accident_date'")->fetch()) {
+    $db->exec("ALTER TABLE kpi_safety ADD COLUMN accident_date DATE NULL DEFAULT NULL AFTER severity");
+}
+
 $sections = ['MS1', 'MS2', 'Conrod', 'HDE'];
 $months   = ['Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec','Jan','Feb','Mar'];
 $fy_list  = ['fy2025' => 2025, 'fy2026' => 2026, 'fy2027' => 2027];
@@ -46,12 +51,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save'])) {
     
     try {
         $stmt = $db->prepare("
-            INSERT INTO kpi_safety (periode, section, ltifr, tifr, severity)
-            VALUES (?, ?, ?, ?, ?)
+            INSERT INTO kpi_safety (periode, section, ltifr, tifr, severity, accident_date)
+            VALUES (?, ?, ?, ?, ?, ?)
             ON DUPLICATE KEY UPDATE
                 ltifr    = VALUES(ltifr),
                 tifr     = VALUES(tifr),
-                severity = VALUES(severity)
+                severity = VALUES(severity),
+                accident_date = VALUES(accident_date)
         ");
         error_log("Prepared statement OK");
     } catch (Exception $e) {
@@ -78,6 +84,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save'])) {
             $tifrVal    = $tifr    !== '' ? (float)$tifr    : null;
             $severityVal = $severity !== '' ? (int)$severity : null;
 
+            // Tanggal hanya disimpan kalau ada case, dan harus di bulan yang sama
+            $dateVal = null;
+            if ((float)$ltifrVal + (float)$tifrVal + (int)$severityVal > 0) {
+                $dateVal = trim($_POST['accident_date'][$i] ?? '') ?: null;
+                if ($dateVal !== null) {
+                    $dt = DateTime::createFromFormat('!Y-m-d', $dateVal);
+                    if (!$dt || $dt->format('Y-m-d') !== $dateVal
+                        || substr($dateVal, 0, 7) !== substr($periode, 0, 7)
+                        || $dt > new DateTime('today')) {
+                        throw new Exception('tanggal kejadian harus di bulan ' . date('M Y', strtotime($periode)) . ' dan tidak boleh lewat hari ini');
+                    }
+                }
+            }
+
             error_log("    → Values: ltifr=$ltifrVal, tifr=$tifrVal, severity=$severityVal");
 
             $stmt->execute([
@@ -86,6 +106,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save'])) {
                 $ltifrVal,
                 $tifrVal,
                 $severityVal,
+                $dateVal,
             ]);
             $saved++;
             error_log("    ✓ Success (total: $saved)");
@@ -104,7 +125,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save'])) {
     }
 
     if ($failed > 0) {
-        $alert = "⚠️ $saved data berhasil, $failed data gagal";
+        $alert = "⚠️ $saved data berhasil, $failed data gagal<br>" . htmlspecialchars(implode(' | ', $error_details));
         $alert_type = 'danger';
     } else {
         $alert = "✓ $saved data berhasil disimpan untuk $section - " . strtoupper($fy);
@@ -144,7 +165,7 @@ $periodes_view = fyToPeriodes($view_fy);
 $existing = [];
 try {
     $stmt2 = $db->prepare("
-        SELECT DATE_FORMAT(periode,'%Y-%m-%d') AS p, ltifr, tifr, severity
+        SELECT DATE_FORMAT(periode,'%Y-%m-%d') AS p, ltifr, tifr, severity, accident_date
         FROM kpi_safety
         WHERE section = ? AND periode IN (" . implode(',', array_fill(0, 12, '?')) . ")
         ORDER BY periode ASC
@@ -226,6 +247,9 @@ $pct_filled = round($filled / 12 * 100);
         }
         .num-input:focus { border-color:#D0021B; }
         .num-input.has-value { background:#EAF3DE; border-color:#3B6D11; }
+
+        .date-input { width:118px; }
+        .date-input:disabled { background:#f4f5f7; color:#c4c8ce; }
 
         .btn-save {
             background:#D0021B; color:#fff; border:none; border-radius:8px;
@@ -317,6 +341,7 @@ $pct_filled = round($filled / 12 * 100);
 
         <div class="unit-note">
             💡 Masukkan <strong>LTIFR (Lost Time Injury Frequency Rate)</strong>, <strong>TIFR (Total Injury Frequency Rate)</strong>, dan <strong>Severity Index</strong>.
+            Kalau ada case, isi <strong>Tanggal Kejadian</strong> (tanggal case terakhir di bulan itu): hitungan hari tanpa accident di dashboard restart dari tanggal ini. Kalau kosong, dihitung dari akhir bulan.
         </div>
 
         <form method="POST">
@@ -366,6 +391,20 @@ $pct_filled = round($filled / 12 * 100);
                         </td>
                         <?php endforeach; ?>
                     </tr>
+                    <tr class="row-date">
+                        <td>Tanggal Kejadian</td>
+                        <?php foreach ($periodes_view as $i => $p):
+                            $ex  = $existing[$p] ?? null;
+                            $has = $ex && ((float)$ex['ltifr'] + (float)$ex['tifr'] + (int)$ex['severity']) > 0; ?>
+                        <td>
+                            <input type="date" name="accident_date[<?= $i ?>]"
+                                   class="num-input date-input <?= !empty($ex['accident_date']) ? 'has-value' : '' ?>"
+                                   value="<?= $ex['accident_date'] ?? '' ?>"
+                                   min="<?= $p ?>" max="<?= min(date('Y-m-t', strtotime($p)), max($p, date('Y-m-d'))) ?>"
+                                   <?= $has ? '' : 'disabled' ?>>
+                        </td>
+                        <?php endforeach; ?>
+                    </tr>
                 </tbody>
             </table>
             </div>
@@ -407,6 +446,7 @@ $pct_filled = round($filled / 12 * 100);
                     <th>LTIFR</th>
                     <th>TIFR</th>
                     <th>Severity</th>
+                    <th>Tanggal Kejadian</th>
                     <th></th>
                 </tr>
             </thead>
@@ -418,6 +458,7 @@ $pct_filled = round($filled / 12 * 100);
                     <td><?= $row['ltifr'] !== null ? number_format($row['ltifr'], 2) : '—' ?></td>
                     <td><?= $row['tifr'] !== null ? number_format($row['tifr'], 2) : '—' ?></td>
                     <td><?= $row['severity'] !== null ? $row['severity'] : '—' ?></td>
+                    <td><?= $row['accident_date'] ? date('d M Y', strtotime($row['accident_date'])) : '—' ?></td>
                     <td>
                         <form method="POST" style="display:inline"
                               onsubmit="return confirm('Hapus data <?= date('M Y', strtotime($p)) ?>?')">
@@ -440,6 +481,15 @@ document.querySelectorAll('.num-input').forEach(input => {
     input.addEventListener('input', () => {
         input.classList.toggle('has-value', input.value !== '');
     });
+});
+
+// Tanggal kejadian hanya aktif di bulan yang ada case
+const caseInputs = ['ltifr[]', 'tifr[]', 'severity[]'].map(n => document.getElementsByName(n));
+document.querySelectorAll('.date-input').forEach((dateInput, i) => {
+    const update = () => {
+        dateInput.disabled = !caseInputs.some(list => Number(list[i].value) > 0);
+    };
+    caseInputs.forEach(list => list[i].addEventListener('input', update));
 });
 </script>
 </body>

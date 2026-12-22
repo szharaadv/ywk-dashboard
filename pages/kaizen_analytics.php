@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../config/kaizen_api.php';
 $is_detail  = true;
 $page_title = 'KAIZEN ANALYTICS';
 
@@ -6,7 +7,6 @@ $bulan_fy = [
     4=>'Apr', 5=>'May', 6=>'Jun', 7=>'Jul', 8=>'Aug', 9=>'Sep',
     10=>'Oct', 11=>'Nov', 12=>'Dec', 1=>'Jan', 2=>'Feb', 3=>'Mar'
 ];
-$cur_month = (int)date('n');
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -54,9 +54,11 @@ $cur_month = (int)date('n');
             background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
             background-repeat:no-repeat; background-position:right 8px center; margin-right:6px;
         }
-        .ka-bulan-btn { font-size:11px; font-weight:600; padding:5px 13px; border-radius:6px; cursor:pointer; transition:all .15s; border:1px solid #e5e7eb; background:#fff; color:#6b7280; }
-        .ka-bulan-btn.active { background:#7B0000; border-color:#7B0000; color:#fff; }
-        .ka-bulan-btn:hover:not(.active) { border-color:#D0021B; color:#D0021B; }
+        .ka-bulan-group { display:flex; border:1px solid #D0021B; border-radius:8px; overflow:hidden; }
+        .ka-bulan-btn { font-family:inherit; font-size:12px; font-weight:600; padding:6px 15px; cursor:pointer; transition:all .15s; border:0; border-left:1px solid #D0021B; background:#fff; color:#D0021B; }
+        .ka-bulan-btn:first-child { border-left:0; }
+        .ka-bulan-btn.active { background:#7B0000; color:#fff; }
+        .ka-bulan-btn:hover:not(.active) { background:#FDECEA; }
 
         /* Charts grid — 4 kolom */
         .ka-charts-grid {
@@ -160,10 +162,20 @@ $cur_month = (int)date('n');
             </div>
         </div>
 
-        <!-- Period indicator (data kumulatif, tidak difilter per bulan/tahun) -->
+        <!-- Filter Fiscal Year & bulan (All = kumulatif satu FY) -->
         <div class="ka-filter-bar">
-            <span class="ka-filter-label">Period:</span>
-            <span class="ka-bulan-btn active" style="cursor:default;">FY2026 · Cumulative</span>
+            <span class="ka-filter-label">Fiscal Year:</span>
+            <select class="ka-year-select" id="ka-fy" onchange="loadKaizenAnalytics()">
+                <?php foreach (kaizenFYList() as $fy): ?>
+                <option value="<?= $fy ?>" <?= $fy === kaizenFY() ? 'selected' : '' ?>><?= $fy ?></option>
+                <?php endforeach; ?>
+            </select>
+            <div class="ka-bulan-group">
+                <button type="button" class="ka-bulan-btn active" onclick="setKaBulan(0, this)">All</button>
+                <?php foreach ($bulan_fy as $num => $label): ?>
+                <button type="button" class="ka-bulan-btn" onclick="setKaBulan(<?= $num ?>, this)"><?= $label ?></button>
+                <?php endforeach; ?>
+            </div>
         </div>
 
         <!-- Charts: 4 kolom -->
@@ -174,7 +186,8 @@ $cur_month = (int)date('n');
                 <div class="ka-chart-header">
                     <div class="ka-chart-title">Awareness Ratio <span class="ka-chart-sub">*Click dept for details</span></div>
                 </div>
-                <div class="ka-chart-wrap"><canvas id="kaChartAwareness"></canvas></div>
+                <div class="ka-chart-wrap"><canvas id="kaChartAwareness"></canvas>
+                <div id="ka-awareness-empty" style="display:none; position:absolute; inset:0; align-items:center; justify-content:center; text-align:center; font-size:11px; color:#9ca3af;">Data dari kaizen-dashboard.yadin.com<br>tidak bisa diambil</div></div>
             </div>
 
             <!-- Category Tendency -->
@@ -295,7 +308,8 @@ $cur_month = (int)date('n');
 const KAIZEN_PROXY        = '../api/kaizen_proxy.php';
 const KAIZEN_DETAIL_PROXY = '../api/kaizen_detail_proxy.php';
 
-let kaBulanAktif     = <?= $cur_month ?>;
+let kaBulanAktif     = 0; // 0 = All (kumulatif)
+let kaLoadId         = 0;
 let kaCharts         = {};
 let masterTopPerf    = [];
 
@@ -304,6 +318,10 @@ function setKaBulan(angka, el) {
     document.querySelectorAll('.ka-bulan-btn').forEach(b => b.classList.remove('active'));
     el.classList.add('active');
     loadKaizenAnalytics();
+}
+
+function kaFilterQuery() {
+    return `fy=${document.getElementById('ka-fy').value}&month=${kaBulanAktif}`;
 }
 
 function closeModal(id) {
@@ -315,9 +333,15 @@ function destroyChart(id) {
 }
 
 async function loadKaizenAnalytics() {
+    const loadId = ++kaLoadId;
     try {
-        const r     = await fetch(`${KAIZEN_PROXY}`);
+        const r     = await fetch(`${KAIZEN_PROXY}?${kaFilterQuery()}`);
         const d     = await r.json();
+        if (loadId !== kaLoadId) return; // filter sudah diganti lagi
+        if (!d.dept || !d.radar) {
+            document.getElementById('ka-awareness-empty').style.display = 'flex';
+            return;
+        }
 
         renderAwareness(d.dept);
         renderCategory(d.radar);
@@ -334,7 +358,7 @@ async function loadKaizenAnalytics() {
         });
         const maxVal = Math.max(...pvals);
         const maxIdx = pvals.indexOf(maxVal);
-        document.getElementById('ka-peak-dept').textContent = d.dept.labels[maxIdx] ?? '—';
+        document.getElementById('ka-peak-dept').textContent = maxVal > 0 ? d.dept.labels[maxIdx] : '—';
         document.getElementById('ka-peak-val').textContent  = maxVal + '%';
 
     } catch(e) { console.error('Kaizen error:', e); }
@@ -506,7 +530,7 @@ function renderDetailTable(list) {
     const tbody = document.getElementById('kaDetailTbody');
     if (!tbody) return;
     if (!list || !list.length) {
-        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:16px;color:#9ca3af;">No kaizen data this month</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:16px;color:#9ca3af;">No kaizen data for this period</td></tr>';
         return;
     }
     tbody.innerHTML = list.map((item, i) => {
@@ -535,7 +559,7 @@ async function openModalDept(deptName) {
     document.getElementById('kaModalDeptTbody').innerHTML    = '<tr><td colspan="3" style="text-align:center;padding:20px;color:#9ca3af;">Loading...</td></tr>';
 
     try {
-        const r = await fetch(`${KAIZEN_DETAIL_PROXY}?dept=${encodeURIComponent(deptName)}`);
+        const r = await fetch(`${KAIZEN_DETAIL_PROXY}?dept=${encodeURIComponent(deptName)}&${kaFilterQuery()}`);
         const d = await r.json();
 
         document.getElementById('kaModalDeptTotal').textContent  = d.rekap.total_karyawan;

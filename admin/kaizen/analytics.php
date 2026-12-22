@@ -3,7 +3,9 @@ session_start();
 require_once '../config.php';
 requireAdminLogin();
 require_once __DIR__ . '/../../config/db.php';
+require_once __DIR__ . '/../../config/kaizen_headcount.php';
 $db = getDB();
+ensureKaizenHeadcountTable($db);
 
 $alert = ''; $alert_type = '';
 
@@ -85,11 +87,11 @@ foreach ($db->query("SELECT TRIM(section) s, COUNT(DISTINCT TRIM(purposed)) p FR
     <div class="card">
         <div class="card-title">ℹ️ Sumber Data Analytics</div>
         <div class="note">
-            Grafik Kaizen Analytics (Category Tendency, Awareness Ratio, Top Performance) sekarang diambil
-            <strong>langsung dari data Kaizen Sheet</strong>. Jadi untuk menamb/ubah data kaizen, cukup upload di menu
-            <a href="index.php" style="color:#185FA5; font-weight:600;">Kaizen Sheet</a>.<br>
-            Halaman ini hanya mengatur <strong>jumlah karyawan per section</strong> — dipakai untuk menghitung
-            <strong>Awareness Ratio %</strong> = peserta unik ÷ total karyawan section.
+            Grafik Kaizen Analytics (Category Tendency, Awareness Ratio, Top Performance) diambil dari
+            <strong>kaizen-dashboard.yadin.com</strong>, termasuk jumlah karyawan per dept.
+            Untuk menambah/ubah data, input di website tersebut.<br>
+            <strong>Angka di halaman ini tidak lagi dipakai grafik.</strong> Daftar kaizen di dashboard tetap dari menu
+            <a href="index.php" style="color:#185FA5; font-weight:600;">Kaizen Sheet</a>.
         </div>
         <form method="POST">
             <input type="hidden" name="sync" value="1">

@@ -160,7 +160,7 @@ catch (Exception $e) { $total_kaizen_sec = 0; }
             <div class="menu-icon">📊</div>
             <div>
                 <div class="menu-title">Kaizen Analytics</div>
-                <div class="menu-sub">Atur jumlah karyawan per section untuk Awareness Ratio (data dari Kaizen Sheet)</div>
+                <div class="menu-sub">Info sumber data grafik (kaizen-dashboard.yadin.com)</div>
                 <div class="stat-badge"><?= $total_kaizen_sec ?> section</div>
             </div>
         </a>

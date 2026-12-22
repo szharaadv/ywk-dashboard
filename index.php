@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/config/kaizen_api.php';
 $year = $_GET['year'] ?? 'fy2026';
 
 $api_params = http_build_query(array_filter([
@@ -87,6 +88,13 @@ $ppm_total = count(array_filter(
     from { transform: translateY(-100%); }
     to   { transform: translateY(0); }
 }
+    
+        /* Filter Kaizen Analytics */
+        .kaizen-fy-select { font-family:inherit; font-size:9px; font-weight:700; color:var(--th-muted); background:var(--th-inset); border:1px solid var(--th-line); border-radius:6px; padding:2px 4px; cursor:pointer; }
+        .kaizen-bulan-group { display:flex; border:1px solid var(--th-line); border-radius:6px; overflow:hidden; }
+        .kaizen-bulan-btn { font-family:inherit; font-size:9px; font-weight:700; padding:3px 5px; border:0; border-left:1px solid var(--th-line); background:var(--th-inset); color:var(--th-muted); cursor:pointer; }
+        .kaizen-bulan-btn:first-child { border-left:0; }
+        .kaizen-bulan-btn.active { background:var(--th-accent); color:#fff; }
     </style>
 </head>
 <body>
@@ -233,11 +241,17 @@ $ppm_total = count(array_filter(
                             <div style="font-size:10px; font-weight:700; color:#6b7280; text-transform:uppercase; letter-spacing:0.05em;">Kaizen Analytics</div>
                                 <a href="pages/kaizen_analytics.php" class="detail-link">Detail →</a>
                             <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-                                <span id="kaizen-analytics-period"
-                                    style="font-size:9px; font-weight:700; color:var(--th-muted); background:var(--th-inset);
-                                        border:1px solid var(--th-line); border-radius:12px; padding:2px 10px;">
-                                    FY2026 · Cumulative
-                                </span>
+                                <select id="kaizen-filter-tahun" class="kaizen-fy-select" title="Fiscal Year" onchange="loadKaizenAnalytics()">
+                                    <?php foreach (kaizenFYList() as $fy): ?>
+                                    <option value="<?= $fy ?>" <?= $fy === kaizenFY() ? 'selected' : '' ?>>FY<?= $fy ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                                <div class="kaizen-bulan-group">
+                                    <button type="button" class="kaizen-bulan-btn active" onclick="setKaizenBulan(0, this)">All</button>
+                                    <?php foreach ([4=>'Apr',5=>'May',6=>'Jun',7=>'Jul',8=>'Aug',9=>'Sep',10=>'Oct',11=>'Nov',12=>'Dec',1=>'Jan',2=>'Feb',3=>'Mar'] as $num => $label): ?>
+                                    <button type="button" class="kaizen-bulan-btn" onclick="setKaizenBulan(<?= $num ?>, this)"><?= $label ?></button>
+                                    <?php endforeach; ?>
+                                </div>
                             </div>
                         </div>
                         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
@@ -245,6 +259,7 @@ $ppm_total = count(array_filter(
                                 <div style="font-size:9px; font-weight:700; color:#374151; margin-bottom:4px; text-align:center;">AWARENESS RATIO</div>
                                 <div style="position:relative; height:170px;">
                                     <canvas id="chartAwareness"></canvas>
+                                    <div id="awareness-empty" style="display:none; position:absolute; inset:0; align-items:center; justify-content:center; text-align:center; font-size:11px; color:#9ca3af;">Data dari kaizen-dashboard.yadin.com<br>tidak bisa diambil</div>
                                 </div>
                             </div>
                             <div>
@@ -1245,30 +1260,30 @@ function checkKPIAlert(gaps) {
 const KAIZEN_API = API_BASE + 'kaizen_proxy.php';
 let awarenessChart = null;
 let categoryChart  = null;
-let kaizenBulanAktif = <?= (int)date('n') ?>;
+let kaizenBulanAktif = 0; // 0 = All (kumulatif satu FY)
+let kaizenLoadId     = 0;
 
 function setKaizenBulan(angka, el) {
     kaizenBulanAktif = angka;
-    document.querySelectorAll('.kaizen-bulan-btn').forEach(b => {
-        b.style.background  = 'var(--th-inset)';
-        b.style.borderColor = 'var(--th-line)';
-        b.style.color       = 'var(--th-muted)';
-    });
-    el.style.background  = 'var(--th-accent)';
-    el.style.borderColor = 'var(--th-accent)';
-    el.style.color       = '#fff';
+    document.querySelectorAll('.kaizen-bulan-btn').forEach(b => b.classList.remove('active'));
+    el.classList.add('active');
     loadKaizenAnalytics();
+}
+
+function kaizenFilterQuery() {
+    return `fy=${document.getElementById('kaizen-filter-tahun').value}&month=${kaizenBulanAktif}`;
 }
 
 async function loadKaizenAnalytics() {
     try {
-        const tahunEl = document.getElementById('kaizen-filter-tahun');
-        const bulan   = kaizenBulanAktif;
-        const tahun   = tahunEl ? parseInt(tahunEl.value) : new Date().getFullYear();
-
-        const r = await fetch(`${KAIZEN_API}?bulan=${bulan}&tahun=${tahun}`);
+        const loadId = ++kaizenLoadId;
+        const r = await fetch(`${KAIZEN_API}?${kaizenFilterQuery()}`);
         const d = await r.json();
-        if (!d || !d.dept || !d.radar) return; // tambahkan ini
+        if (loadId !== kaizenLoadId) return; // filter sudah diganti lagi
+        if (!d || !d.dept || !d.radar) {
+            if (!awarenessChart) document.getElementById('awareness-empty').style.display = 'flex';
+            return;
+        }
 
         renderAwarenessChart(d.dept);
         renderCategoryChart(d.radar);
@@ -1283,6 +1298,7 @@ function renderAwarenessChart(dept) {
     const ctx = document.getElementById('chartAwareness');
     if (!ctx) return;
     if (awarenessChart) { awarenessChart.destroy(); awarenessChart = null; }
+    document.getElementById('awareness-empty').style.display = 'none';
 
     const processedValues = dept.labels.map((_, i) => {
         const ikut  = dept.karyawan_ikut[i]  || 0;
@@ -1307,6 +1323,7 @@ function renderAwarenessChart(dept) {
         options: {
         responsive: true,
         maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
         onClick: (event, elements, chart) => {
             const scale = chart.scales.r;
             const canvasPos = Chart.helpers.getRelativePosition(event, chart);
@@ -1399,11 +1416,8 @@ async function openKaizenDeptDetail(deptName) {
         '<tr><td colspan="3" style="text-align:center;padding:20px;color:#9ca3af;">Loading...</td></tr>';
 
     try {
-        const tahunEl = document.getElementById('kaizen-filter-tahun');
-        const tahun   = tahunEl ? parseInt(tahunEl.value) : new Date().getFullYear();
-
         const r = await fetch(
-            `${API_BASE}kaizen_detail_proxy.php?dept=${encodeURIComponent(deptName)}&bulan=${kaizenBulanAktif}&tahun=${tahun}`
+            `${API_BASE}kaizen_detail_proxy.php?dept=${encodeURIComponent(deptName)}&${kaizenFilterQuery()}`
         );
         const d = await r.json();
 

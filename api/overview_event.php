@@ -65,13 +65,13 @@ $stmtYwks = $db->prepare("
 $stmtYwks->execute([':tahun' => $last_tahun]);
 $photos_ywks = $stmtYwks->fetchAll();
 
-// YJP Internal photos
+// YGP Internal photos
 $stmtYjp = $db->prepare("
     SELECT foto, judul_materi, peringkat, peserta, departemen, jenis_event
     FROM ywk_event
     WHERE tahun = :tahun
     AND foto IS NOT NULL AND foto != ''
-    AND jenis_event = 'YJP'
+    AND jenis_event IN ('YGP', 'YJP')
     ORDER BY peringkat ASC
 ");
 $stmtYjp->execute([':tahun' => $last_tahun]);
@@ -95,6 +95,6 @@ echo json_encode([
     'photos_ywks'        => $photos_ywks,
     'photos_yjp'         => $photos_yjp,
     'participants_ywks'  => (int) ($configs['YWKS'] ?? 0),
-    'participants_yjp'   => (int) ($configs['YJP']  ?? 0),
+    'participants_yjp'   => (int) ($configs['YGP']  ?? 0),
 ]);
 ?>

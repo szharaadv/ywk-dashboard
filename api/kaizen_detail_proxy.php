@@ -3,30 +3,29 @@ header('Content-Type: application/json');
 header('Access-Control-Allow-Origin: *');
 require_once '../config/db.php';
 
-/* Detail karyawan per departemen — dari DB lokal (output sama spt API lama). */
+/*
+ * Detail peserta kaizen per SECTION — dari kaizen_sheet.
+ * Parameter `dept` = nama section (mis. "CR3", "QC - PRODUCT"). bulan/tahun diabaikan (data kumulatif).
+ */
 
-$db    = getDB();
-$dept  = isset($_GET['dept'])  ? trim($_GET['dept']) : '';
-$bulan = isset($_GET['bulan']) ? (int) $_GET['bulan'] : (int) date('n');
-$tahun = isset($_GET['tahun']) ? (int) $_GET['tahun'] : (int) date('Y');
+$db      = getDB();
+$section = isset($_GET['dept']) ? trim($_GET['dept']) : '';
 
-$P = [':b' => $bulan, ':y' => $tahun, ':d' => strtoupper($dept)];
-
-// total karyawan dept (headcount)
-$hc = $db->prepare("SELECT total_karyawan FROM kaizen_dept_headcount WHERE UPPER(TRIM(dept)) = :d");
-$hc->execute([':d' => strtoupper($dept)]);
+// total headcount section
+$hc = $db->prepare("SELECT total_karyawan FROM kaizen_section_headcount WHERE UPPER(TRIM(section)) = :s");
+$hc->execute([':s' => strtoupper($section)]);
 $total = (int) ($hc->fetchColumn() ?: 0);
 
-// peserta (distinct) + daftar karyawan + jumlah kaizen
+// daftar karyawan + jumlah kaizen di section ini
 $stmt = $db->prepare("
-    SELECT TRIM(nama) AS nama_karyawan, COUNT(*) AS total_kaizen
-    FROM kaizen_submission
-    WHERE MONTH(tgl) = :b AND YEAR(tgl) = :y AND UPPER(TRIM(dept)) = :d AND TRIM(nama) <> ''
-    GROUP BY TRIM(nama)
+    SELECT TRIM(purposed) AS nama_karyawan, COUNT(*) AS total_kaizen
+    FROM kaizen_sheet
+    WHERE UPPER(TRIM(section)) = :s AND TRIM(COALESCE(purposed,'')) <> ''
+    GROUP BY TRIM(purposed)
     ORDER BY total_kaizen DESC, nama_karyawan ASC
 ");
-$stmt->execute($P);
-$karyawan = $stmt->fetchAll();
+$stmt->execute([':s' => strtoupper($section)]);
+$karyawan = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 $ikut = count($karyawan);
 $pct  = $total > 0 ? round($ikut / $total * 100, 1) : 0;

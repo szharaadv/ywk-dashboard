@@ -329,8 +329,9 @@ fetch('../api/event_data.php' + API_QS)
             </div>`;
         }
 
-        const listYjp  = d.list.filter(ev => (ev.jenis_event || '').toUpperCase() === 'YJP');
-        const listYwks = d.list.filter(ev => (ev.jenis_event || '').toUpperCase() !== 'YJP');
+        const isYgp    = ev => ['YGP', 'YJP'].includes((ev.jenis_event || '').toUpperCase());
+        const listYjp  = d.list.filter(isYgp);
+        const listYwks = d.list.filter(ev => !isYgp(ev));
 
         const gridYwks = document.getElementById('ev-winner-grid-ywks');
         const gridYjp  = document.getElementById('ev-winner-grid-yjp');

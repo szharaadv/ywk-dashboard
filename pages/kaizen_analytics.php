@@ -160,21 +160,10 @@ $cur_month = (int)date('n');
             </div>
         </div>
 
-        <!-- Filter Bar -->
+        <!-- Period indicator (data kumulatif, tidak difilter per bulan/tahun) -->
         <div class="ka-filter-bar">
-            <span class="ka-filter-label">Fiscal Year:</span>
-            <select id="ka-tahun" class="ka-year-select" onchange="loadKaizenAnalytics()">
-                <option value="2024">2024</option>
-                <option value="2025">2025</option>
-                <option value="2026" selected>2026</option>
-            </select>
-            <?php foreach ($bulan_fy as $num => $label): ?>
-            <button class="ka-bulan-btn <?= $num == $cur_month ? 'active' : '' ?>"
-                    id="kabtn-<?= $num ?>"
-                    onclick="setKaBulan(<?= $num ?>, this)">
-                <?= $label ?>
-            </button>
-            <?php endforeach; ?>
+            <span class="ka-filter-label">Period:</span>
+            <span class="ka-bulan-btn active" style="cursor:default;">FY2026 · Cumulative</span>
         </div>
 
         <!-- Charts: 4 kolom -->
@@ -327,8 +316,7 @@ function destroyChart(id) {
 
 async function loadKaizenAnalytics() {
     try {
-        const tahun = document.getElementById('ka-tahun').value;
-        const r     = await fetch(`${KAIZEN_PROXY}?bulan=${kaBulanAktif}&tahun=${tahun}`);
+        const r     = await fetch(`${KAIZEN_PROXY}`);
         const d     = await r.json();
 
         renderAwareness(d.dept);
@@ -547,8 +535,7 @@ async function openModalDept(deptName) {
     document.getElementById('kaModalDeptTbody').innerHTML    = '<tr><td colspan="3" style="text-align:center;padding:20px;color:#9ca3af;">Loading...</td></tr>';
 
     try {
-        const tahun = document.getElementById('ka-tahun').value;
-        const r = await fetch(`${KAIZEN_DETAIL_PROXY}?dept=${encodeURIComponent(deptName)}&bulan=${kaBulanAktif}&tahun=${tahun}`);
+        const r = await fetch(`${KAIZEN_DETAIL_PROXY}?dept=${encodeURIComponent(deptName)}`);
         const d = await r.json();
 
         document.getElementById('kaModalDeptTotal').textContent  = d.rekap.total_karyawan;

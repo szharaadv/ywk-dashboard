@@ -233,32 +233,11 @@ $ppm_total = count(array_filter(
                             <div style="font-size:10px; font-weight:700; color:#6b7280; text-transform:uppercase; letter-spacing:0.05em;">Kaizen Analytics</div>
                                 <a href="pages/kaizen_analytics.php" class="detail-link">Detail →</a>
                             <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-                                <!-- Filter Tahun -->
-                                <select id="kaizen-filter-tahun" onchange="loadKaizenAnalytics()"
-                                    style="font-size:10px; border:1px solid #e5e7eb; border-radius:6px;
-                                        padding:2px 6px; background:#fff; cursor:pointer; outline:none;">
-                                    <option value="2024">2024</option>
-                                    <option value="2025" selected>2025</option>
-                                    <option value="2026">2026</option>
-                                </select>
-                                <!-- Filter Bulan -->
-                                <div style="display:flex; gap:2px; flex-wrap:wrap;">
-                                    <?php
-                                    $cur_m = (int)date('n');
-                                    $bulan_fy = [4=>'Apr',5=>'May',6=>'Jun',7=>'Jul',8=>'Aug',9=>'Sep',
-                                                10=>'Oct',11=>'Nov',12=>'Dec',1=>'Jan',2=>'Feb',3=>'Mar'];
-                                    foreach ($bulan_fy as $num => $label):
-                                    ?>
-                                    <button onclick="setKaizenBulan(<?= $num ?>, this)"
-                                        class="kaizen-bulan-btn <?= $num == $cur_m ? 'active' : '' ?>"
-                                        style="font-size:9px; padding:2px 6px; border-radius:4px; cursor:pointer;
-                                            border:1px solid <?= $num == $cur_m ? 'var(--th-accent)' : 'var(--th-line)' ?>;
-                                            background:<?= $num == $cur_m ? 'var(--th-accent)' : 'var(--th-inset)' ?>;
-                                            color:<?= $num == $cur_m ? '#fff' : 'var(--th-muted)' ?>; font-weight:600;">
-                                        <?= $label ?>
-                                    </button>
-                                    <?php endforeach; ?>
-                                </div>
+                                <span id="kaizen-analytics-period"
+                                    style="font-size:9px; font-weight:700; color:var(--th-muted); background:var(--th-inset);
+                                        border:1px solid var(--th-line); border-radius:12px; padding:2px 10px;">
+                                    FY2026 · Cumulative
+                                </span>
                             </div>
                         </div>
                         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
@@ -423,6 +402,17 @@ const API_BASE = window.location.pathname.includes('/ywk-dashboard/')
     ? '/ywk-dashboard/api/' 
     : '/api/';
 
+// Safety: hari tanpa accident (restart dari 0 setiap ada case)
+function renderSafetyCard(sf) {
+    if (!sf || sf.total === null) return;
+    document.getElementById('kpi-sf-actual').innerHTML =
+        sf.days_safe + '<span style="font-size:13px;"> day</span>';
+    document.getElementById('kpi-sf-sub').innerHTML =
+        `<span class="${sf.total===0?'ok':'bad'}">
+            ${sf.total===0?'✓ Zero accident':'⚠ '+sf.total+' accident'}
+         </span> &nbsp;·&nbsp; <span style="font-size:9px;">${sf.periode ?? ''}</span>`;
+}
+
 fetch(API_BASE + 'overview_summary.php' + QS)
     .then(r => r.json())
     .then(d => {
@@ -436,21 +426,7 @@ fetch(API_BASE + 'overview_summary.php' + QS)
                 `<span class="${diff>=0?'ok':'bad'}">${sign}${diff}% vs target</span>
                  &nbsp;·&nbsp; <span style="font-size:9px;">${or.periode ?? ''}</span>`;
         }
-        if (sf && sf.total !== null) {
-    if (sf.days_safe > 0 && sf.total === 0) {
-        document.getElementById('kpi-sf-actual').innerHTML =
-            sf.days_safe + '<span style="font-size:13px;"> day</span>';
-        document.getElementById('kpi-sf-sub').innerHTML =
-            `<span class="ok">✓ Zero accident</span> &nbsp;·&nbsp; <span style="font-size:9px;">${sf.periode ?? ''}</span>`;
-    } else {
-        document.getElementById('kpi-sf-actual').innerHTML =
-            sf.total + '<span style="font-size:13px;"> accident</span>';
-        document.getElementById('kpi-sf-sub').innerHTML =
-            `<span class="${sf.total===0?'ok':'bad'}">
-                ${sf.total===0?'✓ Zero accident':'⚠ Incident'}
-             </span> &nbsp;·&nbsp; <span style="font-size:9px;">${sf.periode ?? ''}</span>`;
-    }
-}
+        renderSafetyCard(sf);
         if (ql && ql.actual !== null) {
             document.getElementById('kpi-ql-actual').innerHTML =
                 Number(ql.actual).toLocaleString('en-US');
@@ -1160,14 +1136,7 @@ function refreshAllData() {
                     `<span class="${diff>=0?'ok':'bad'}">${sign}${diff}% vs target</span>
                      &nbsp;·&nbsp; ${or.periode}`;
             }
-            if (sf && sf.total !== null) {
-                document.getElementById('kpi-sf-actual').innerHTML =
-                    sf.total + '<span style="font-size:13px;"> accident</span>';
-                document.getElementById('kpi-sf-sub').innerHTML =
-                    `<span class="${sf.total===0?'ok':'bad'}">
-                        ${sf.total===0?'✓ Zero accident':'⚠ Incident'}
-                     </span> &nbsp;·&nbsp; ${sf.periode}`;
-            }
+            renderSafetyCard(sf);
             if (ql && ql.actual !== null) {
                 document.getElementById('kpi-ql-actual').innerHTML =
                     Number(ql.actual).toLocaleString('en-US');
@@ -1300,10 +1269,6 @@ async function loadKaizenAnalytics() {
         const r = await fetch(`${KAIZEN_API}?bulan=${bulan}&tahun=${tahun}`);
         const d = await r.json();
         if (!d || !d.dept || !d.radar) return; // tambahkan ini
-
-        const monthNames = ['','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-        const periodEl = document.getElementById('kaizen-analytics-period');
-        if (periodEl) periodEl.textContent = `${monthNames[bulan]} ${tahun}`;
 
         renderAwarenessChart(d.dept);
         renderCategoryChart(d.radar);

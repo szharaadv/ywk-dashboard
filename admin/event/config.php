@@ -19,10 +19,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         ON DUPLICATE KEY UPDATE participants = VALUES(participants)
     ")->execute([$tahun, $participants_ywks]);
 
-    // Upsert YJP
+    // Upsert YGP
     $db->prepare("
         INSERT INTO ywk_event_config (tahun, jenis_event, participants)
-        VALUES (?, 'YJP', ?)
+        VALUES (?, 'YGP', ?)
         ON DUPLICATE KEY UPDATE participants = VALUES(participants)
     ")->execute([$tahun, $participants_yjp]);
 
@@ -166,7 +166,7 @@ $selected_tahun = (int)($_GET['tahun'] ?? ($years[0] ?? date('Y')));
                         <?= $configs[$y]['YWKS'] ?? 0 ?>
                     </td>
                     <td style="padding:8px 10px;text-align:center;color:#185FA5;font-weight:700;">
-                        <?= $configs[$y]['YJP'] ?? 0 ?>
+                        <?= $configs[$y]['YGP'] ?? 0 ?>
                     </td>
                     <td style="padding:8px 10px;text-align:center;">
                         <a href="?tahun=<?= $y ?>" style="font-size:11px;color:#D0021B;text-decoration:none;font-weight:600;">Edit</a>

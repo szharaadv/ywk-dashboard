@@ -116,6 +116,7 @@ $events = $db->query("
         <div class="topbar-title">YWK Event Management</div>
     </div>
     <div style="display:flex;gap:8px;">
+        <a href="types.php" style="background:rgba(255,255,255,0.15);color:#fff;border:1px solid rgba(255,255,255,0.3);border-radius:8px;padding:7px 14px;font-size:12px;font-weight:600;text-decoration:none;">🏷 Event Type</a>
         <a href="config.php" style="background:#185FA5;color:#fff;border:none;border-radius:8px;padding:7px 14px;font-size:12px;font-weight:600;text-decoration:none;">⚙ Participants</a>
         <a href="create.php" class="btn-add">+ Tambah Event</a>
     </div>

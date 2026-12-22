@@ -15,6 +15,9 @@ $stmt->execute([$id]);
 $ev = $stmt->fetch();
 if (!$ev) { header('Location: index.php'); exit; }
 
+// Daftar event type dari tabel master
+$event_types = $db->query("SELECT kode, label FROM ywk_event_type ORDER BY urutan, id")->fetchAll(PDO::FETCH_ASSOC);
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $tahun       = (int)  ($_POST['tahun']       ?? date('Y'));
     $jenis_event = trim(  $_POST['jenis_event']  ?? 'YWKS');
@@ -151,8 +154,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <div>
                     <label class="form-label">Event Type <span class="required">*</span></label>
                     <select name="jenis_event" class="form-control" required>
-                        <option value="YWKS" <?= $ev['jenis_event']==='YWKS'?'selected':'' ?>>YWKS</option>
-                        <option value="YGP"  <?= $ev['jenis_event']==='YGP' ?'selected':'' ?>>YGP Internal</option>
+                        <?php
+                        $cur_found = false;
+                        foreach ($event_types as $t):
+                            $sel = ($ev['jenis_event'] === $t['kode']);
+                            if ($sel) $cur_found = true;
+                        ?>
+                        <option value="<?= htmlspecialchars($t['kode']) ?>" <?= $sel ? 'selected' : '' ?>><?= htmlspecialchars($t['label']) ?></option>
+                        <?php endforeach; ?>
+                        <?php if (!$cur_found && $ev['jenis_event']): ?>
+                        <option value="<?= htmlspecialchars($ev['jenis_event']) ?>" selected><?= htmlspecialchars($ev['jenis_event']) ?> (lama)</option>
+                        <?php endif; ?>
                     </select>
                 </div>
             </div>

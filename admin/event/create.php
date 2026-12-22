@@ -7,6 +7,9 @@ require_once __DIR__ . '/../../config/db.php';
 $db    = getDB();
 $error = '';
 
+// Daftar event type dari tabel master
+$event_types = $db->query("SELECT kode, label FROM ywk_event_type ORDER BY urutan, id")->fetchAll(PDO::FETCH_ASSOC);
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $tahun      = (int)  ($_POST['tahun']       ?? date('Y'));
     $judul      = trim(   $_POST['judul_materi'] ?? '');
@@ -158,8 +161,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         Event Type <span class="required">*</span>
                     </label>
                     <select name="jenis_event" class="form-control" required>
-                        <option value="YWKS">YWKS</option>
-                        <option value="YJP">YJP Internal</option>
+                        <?php foreach ($event_types as $t): ?>
+                        <option value="<?= htmlspecialchars($t['kode']) ?>"><?= htmlspecialchars($t['label']) ?></option>
+                        <?php endforeach; ?>
                     </select>
                 </div>
             </div>

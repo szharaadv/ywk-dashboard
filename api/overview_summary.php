@@ -59,32 +59,42 @@ if ($lp_or) {
 }
 
 // ── SAFETY (YTD total accident + days safe) ────────────────────────────────
-$last_accident_date = '2025-05-28';
-$today     = new DateTime();
-$last_acc  = new DateTime($last_accident_date);
-$days_safe = (int)$today->diff($last_acc)->days;
+// Semua section dihitung (termasuk HDE) dan semua tingkat case:
+// ltifr = Minor, tifr = Significant, severity = Fatality
+$case_sum = "(COALESCE(ltifr,0) + COALESCE(tifr,0) + COALESCE(severity,0))";
 
-$lp_sf = getLastPeriode($db, 'kpi_safety', $where, $params, 'ltifr', true);
+// Hari tanpa accident: restart dari 0 setiap ada case, tidak tergantung filter tahun.
+// kpi_safety hanya menyimpan bulan, jadi selama bulan kejadian = 0 hari dan
+// hitungan mulai naik setelah akhir bulan tersebut.
+$last_accident_date = '2025-05-28'; // accident terakhir sebelum data tercatat di kpi_safety
+$last_case = $db->query("SELECT MAX(periode) AS lp FROM kpi_safety WHERE $case_sum > 0")->fetch()['lp'] ?? null;
+if ($last_case && date('Y-m', strtotime($last_case)) > substr($last_accident_date, 0, 7)) {
+    $last_accident_date = date('Y-m-t', strtotime($last_case));
+}
+$today     = new DateTime('today');
+$last_acc  = new DateTime($last_accident_date);
+$days_safe = $last_acc >= $today ? 0 : (int)$today->diff($last_acc)->days;
+
+$where_sf = 'WHERE 1=1' . ($fyRange ? ' AND periode BETWEEN :fy_start AND :fy_end' : '');
+$lp_sf = getLastPeriode($db, 'kpi_safety', $where_sf, $params, 'COALESCE(ltifr, tifr, severity)', true);
 $sf    = ['total' => 0, 'target' => 0, 'periode' => null, 'days_safe' => $days_safe, 'bulan' => 0];
 if ($lp_sf) {
-    $w2 = $where . " AND periode <= :lp_sf";
+    $w2 = $where_sf . " AND periode <= :lp_sf";
     $p2 = array_merge($params, [':lp_sf' => $lp_sf]);
     $stmt = $db->prepare("
         SELECT
-            SUM(severity) AS total_accident,
-            0 AS target,
+            SUM($case_sum) AS total_accident,
             COUNT(DISTINCT periode) AS bulan,
             MIN(periode) AS first_p
         FROM kpi_safety $w2
     ");
     $stmt->execute($p2);
-    $row   = $stmt->fetch();
-    $total = (int)($row['total_accident'] ?? 0);
-    $sf    = [
-        'total'     => $total,
+    $row = $stmt->fetch();
+    $sf  = [
+        'total'     => (int)($row['total_accident'] ?? 0),
         'target'    => 0,
         'periode'   => rangeLabel($row['first_p'], $lp_sf),
-        'days_safe' => $total === 0 ? $days_safe : 0,
+        'days_safe' => $days_safe,
         'bulan'     => (int)$row['bulan'],
     ];
 }

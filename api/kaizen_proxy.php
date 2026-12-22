@@ -4,99 +4,119 @@ header('Access-Control-Allow-Origin: *');
 require_once '../config/db.php';
 
 /*
- * Sumber data kaizen analytics — DIAMBIL DARI DB LOKAL (bukan lagi API eksternal).
- * Output JSON dijaga sama persis dengan API lama supaya frontend tak perlu diubah.
- * Data diisi lewat admin: import Excel (NIK, Nama, Dept, Category1-5, Date, Title, Score)
- * + tabel headcount per dept untuk Awareness Ratio.
+ * Kaizen Analytics — sumber data: tabel kaizen_sheet (data kaizen monitoring asli).
+ * Tidak lagi dari API eksternal, dan tidak lagi dari kaizen_submission.
+ * Data bersifat kumulatif (satu FY), jadi parameter bulan/tahun diabaikan.
+ *
+ * Mapping:
+ *   - Category Tendency  <- kolom `category` (comma-separated, dinormalisasi ke 5 kategori)
+ *   - Awareness Ratio    <- per `section` (peserta unik = DISTINCT purposed) / headcount section
+ *   - Top Performance    <- SUM(score) & COUNT per `purposed`
+ *   - Kaizen list        <- judul, kategori utama, purposed, section, score
  */
 
-$db    = getDB();
-$bulan = isset($_GET['bulan']) ? (int) $_GET['bulan'] : (int) date('n');
-$tahun = isset($_GET['tahun']) ? (int) $_GET['tahun'] : (int) date('Y');
+$db = getDB();
 
-$W = "WHERE MONTH(tgl) = :b AND YEAR(tgl) = :y";
-$P = [':b' => $bulan, ':y' => $tahun];
+// ── ambil semua baris kaizen ──
+$rows = $db->query("
+    SELECT TRIM(judul) AS judul, category, TRIM(section) AS section,
+           TRIM(purposed) AS purposed, score
+    FROM kaizen_sheet
+")->fetchAll(PDO::FETCH_ASSOC);
 
-// ── RADAR: Category Tendency (jumlah kaizen per kategori, cek semua kolom cat) ──
-$CATS = ['PRODUCTIVITY', 'COST DOWN', 'QUALITY', 'SAFETY', '3S3T'];
-$radarValues = [];
-$catStmt = $db->prepare("
-    SELECT COUNT(*) FROM kaizen_submission $W AND (
-        UPPER(TRIM(category1)) = :c OR UPPER(TRIM(category2)) = :c OR
-        UPPER(TRIM(category3)) = :c OR UPPER(TRIM(category4)) = :c OR
-        UPPER(TRIM(category5)) = :c)
-");
-foreach ($CATS as $c) {
-    $catStmt->execute($P + [':c' => $c]);
-    $radarValues[] = (int) $catStmt->fetchColumn();
+// ── normalisasi token kategori ──
+$CAT_LABELS = ['Productivity', 'Cost Down', 'Quality', 'Safety', '3S-3T'];
+$normToLabel = function (string $tok): ?string {
+    $n = strtoupper(preg_replace('/[^A-Z0-9]/i', '', $tok)); // buang spasi/strip/koma
+    if ($n === '') return null;
+    if (strpos($n, 'PRODUCTIV') !== false) return 'Productivity';
+    if (strpos($n, 'COSTDOWN')  !== false) return 'Cost Down';
+    if (strpos($n, 'QUALITY')   !== false) return 'Quality';
+    if (strpos($n, 'SAFETY')    !== false) return 'Safety';
+    if (strpos($n, '3S3T')      !== false) return '3S-3T';
+    return null;
+};
+
+// ── agregasi PHP-side ──
+$catCount  = array_fill_keys($CAT_LABELS, 0);
+$empScore  = [];   // purposed => total score
+$empSub    = [];   // purposed => jumlah submit
+$secPeople = [];   // section  => [purposed => true]
+$kaizenList = [];
+
+foreach ($rows as $r) {
+    $name = $r['purposed'] ?? '';
+    $sec  = $r['section'] ?? '';
+    $sc   = is_numeric($r['score']) ? (float) $r['score'] : 0;
+
+    // kategori (bisa lebih dari satu, dipisah koma)
+    $mainCat = '';
+    foreach (explode(',', (string) $r['category']) as $tok) {
+        $lab = $normToLabel($tok);
+        if ($lab !== null) {
+            $catCount[$lab]++;
+            if ($mainCat === '') $mainCat = $lab;
+        }
+    }
+
+    // skor & submit per karyawan
+    if ($name !== '') {
+        $empScore[$name] = ($empScore[$name] ?? 0) + $sc;
+        $empSub[$name]   = ($empSub[$name] ?? 0) + 1;
+        // peserta unik per section
+        if ($sec !== '') $secPeople[$sec][$name] = true;
+    }
+
+    $kaizenList[] = [
+        'judul_kaizen'  => $r['judul'] ?: '-',
+        'nama_category' => $mainCat ?: '-',
+        'nama_karyawan' => $name ?: '-',
+        'nama_dept'     => $sec ?: '-',
+        'total_score'   => $sc,
+    ];
 }
 
-// ── DEPT: Awareness Ratio (% = peserta / total karyawan per dept) ──
-$depts = $db->query("SELECT dept, total_karyawan FROM kaizen_dept_headcount ORDER BY urutan, dept")->fetchAll();
-$deptLabels = $deptValues = $deptIkut = $deptTotal = [];
-$ikutStmt = $db->prepare("
-    SELECT COUNT(DISTINCT COALESCE(NULLIF(TRIM(nik), ''), TRIM(nama)))
-    FROM kaizen_submission $W AND UPPER(TRIM(dept)) = :d
-");
-foreach ($depts as $d) {
-    $ikutStmt->execute($P + [':d' => strtoupper(trim($d['dept']))]);
-    $ikut = (int) $ikutStmt->fetchColumn();
-    $tot  = (int) $d['total_karyawan'];
-    $deptLabels[] = $d['dept'];
-    $deptIkut[]   = $ikut;
-    $deptTotal[]  = $tot;
-    $deptValues[] = $tot > 0 ? round($ikut / $tot * 100, 1) : 0;
+// ── RADAR kategori ──
+$radarValues = array_map(fn($c) => $catCount[$c], $CAT_LABELS);
+
+// ── AWARENESS per section (dari tabel headcount) ──
+$secs = $db->query("SELECT section, total_karyawan FROM kaizen_section_headcount ORDER BY urutan DESC, section ASC")->fetchAll(PDO::FETCH_ASSOC);
+$secLabels = $secValues = $secIkut = $secTotal = [];
+foreach ($secs as $s) {
+    $label = $s['section'];
+    $ikut  = isset($secPeople[$label]) ? count($secPeople[$label]) : 0;
+    $tot   = (int) $s['total_karyawan'];
+    $secLabels[] = $label;
+    $secIkut[]   = $ikut;
+    $secTotal[]  = $tot;
+    $secValues[] = $tot > 0 ? round($ikut / $tot * 100, 1) : 0;
 }
 
-// ── EMPLOYEE: total skor per karyawan (desc) ──
-$empStmt = $db->prepare("
-    SELECT TRIM(nama) AS nama, SUM(score) AS val
-    FROM kaizen_submission $W AND TRIM(nama) <> ''
-    GROUP BY TRIM(nama) ORDER BY val DESC, nama ASC
-");
-$empStmt->execute($P);
-$empRows = $empStmt->fetchAll();
+// ── EMPLOYEE / TOP PERFORMANCE (urut skor desc) ──
+arsort($empScore);
+$empLabels = array_keys($empScore);
+$empVals   = array_map(fn($n) => (float) $empScore[$n], $empLabels);
+$empSubs   = array_map(fn($n) => (int) ($empSub[$n] ?? 0), $empLabels);
 
-// ── TOP PERFORMANCE: total skor + jumlah submit per karyawan ──
-$perfStmt = $db->prepare("
-    SELECT TRIM(nama) AS nama, SUM(score) AS val, COUNT(*) AS sub
-    FROM kaizen_submission $W AND TRIM(nama) <> ''
-    GROUP BY TRIM(nama) ORDER BY val DESC, nama ASC
-");
-$perfStmt->execute($P);
-$perfRows = $perfStmt->fetchAll();
-
-// ── KAIZEN LIST: detail (kategori utama = cat pertama yang terisi) ──
-$listStmt = $db->prepare("
-    SELECT
-        judul AS judul_kaizen,
-        UPPER(TRIM(COALESCE(NULLIF(TRIM(category1), ''), NULLIF(TRIM(category2), ''),
-              NULLIF(TRIM(category3), ''), NULLIF(TRIM(category4), ''), category5))) AS nama_category,
-        TRIM(nama) AS nama_karyawan,
-        TRIM(dept) AS nama_dept,
-        score AS total_score
-    FROM kaizen_submission $W
-    ORDER BY score DESC, id ASC
-");
-$listStmt->execute($P);
-$kaizenList = $listStmt->fetchAll();
+// ── KAIZEN LIST (urut skor desc) ──
+usort($kaizenList, fn($a, $b) => $b['total_score'] <=> $a['total_score']);
 
 echo json_encode([
-    'radar' => ['labels' => $CATS, 'values' => $radarValues],
+    'radar' => ['labels' => $CAT_LABELS, 'values' => $radarValues],
     'dept'  => [
-        'labels'         => $deptLabels,
-        'values'         => $deptValues,
-        'karyawan_ikut'  => $deptIkut,
-        'total_karyawan' => $deptTotal,
+        'labels'         => $secLabels,
+        'values'         => $secValues,
+        'karyawan_ikut'  => $secIkut,
+        'total_karyawan' => $secTotal,
     ],
     'employee' => [
-        'labels' => array_column($empRows, 'nama'),
-        'values' => array_map(fn($r) => (float) $r['val'], $empRows),
+        'labels' => $empLabels,
+        'values' => $empVals,
     ],
     'top_performance' => [
-        'labels'      => array_column($perfRows, 'nama'),
-        'values'      => array_map(fn($r) => (float) $r['val'], $perfRows),
-        'submissions' => array_map(fn($r) => (int) $r['sub'], $perfRows),
+        'labels'      => $empLabels,
+        'values'      => $empVals,
+        'submissions' => $empSubs,
     ],
     'kaizen_list' => $kaizenList,
 ]);

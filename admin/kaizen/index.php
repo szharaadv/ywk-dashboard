@@ -188,11 +188,15 @@ $total = count($kaizens);
         }
         .btn-del:hover { background: #FDECEA; }
 
+        /* Scroll area tabel: tinggi tetap, header nempel */
+        .table-scroll { max-height: 60vh; overflow-y: auto; }
+
         table { width: 100%; border-collapse: collapse; font-size: 12px; }
         th {
             padding: 8px 12px; text-align: left;
             font-size: 10px; font-weight: 700; color: #6b7280;
             background: #f4f5f7; text-transform: uppercase; letter-spacing: 0.04em;
+            position: sticky; top: 0; z-index: 2;
         }
         td { padding: 8px 12px; border-bottom: 1px solid #f0f0f0; color: #374151; }
         tr:last-child td { border-bottom: none; }
@@ -368,6 +372,7 @@ $total = count($kaizens);
                 📭 Belum ada data kaizen. Upload file Excel di atas untuk mulai.
             </div>
         <?php else: ?>
+        <div class="table-scroll">
         <table>
             <thead>
                 <tr>
@@ -419,6 +424,7 @@ $total = count($kaizens);
                 <?php endforeach; ?>
             </tbody>
         </table>
+        </div>
         <?php endif; ?>
     </div>
 

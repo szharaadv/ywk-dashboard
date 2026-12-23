@@ -64,14 +64,6 @@ $events = $db->query("
             text-transform:uppercase; letter-spacing:0.05em;
         }
 
-        .btn-add {
-            background:#D0021B; color:#fff; border:none;
-            border-radius:8px; padding:7px 14px;
-            font-size:12px; font-weight:600; cursor:pointer;
-            text-decoration:none;
-        }
-        .btn-add:hover { background:#7B0000; }
-
         .btn-del {
             background:#fff; color:#D0021B;
             border:1px solid #D0021B; border-radius:6px;
@@ -115,15 +107,14 @@ $events = $db->query("
         <a href="../index.php" class="back-btn">← Back</a>
         <div class="topbar-title">YWK Event Management</div>
     </div>
-    <div style="display:flex;gap:8px;">
-        <a href="types.php" style="background:rgba(255,255,255,0.15);color:#fff;border:1px solid rgba(255,255,255,0.3);border-radius:8px;padding:7px 14px;font-size:12px;font-weight:600;text-decoration:none;">🏷 Event Type</a>
-        <a href="config.php" style="background:#185FA5;color:#fff;border:none;border-radius:8px;padding:7px 14px;font-size:12px;font-weight:600;text-decoration:none;">⚙ Participants</a>
-        <a href="create.php" class="btn-add">+ Tambah Event</a>
-    </div>
+    <a href="create.php" class="btn">+ Tambah / Kelola Event</a>
 </div>
 
 <div class="content">
 
+    <?php if (isset($_GET['created'])): ?>
+        <div class="alert-success">✓ Event berhasil ditambahkan.</div>
+    <?php endif; ?>
     <?php if (isset($_GET['deleted'])): ?>
         <div class="alert-success">✓ Data event berhasil dihapus.</div>
     <?php endif; ?>
@@ -140,7 +131,7 @@ $events = $db->query("
 
         <?php if (empty($events)): ?>
             <div class="empty-state">
-                📭 Belum ada data event. Klik "+ Tambah Event" untuk mulai.
+                📭 Belum ada data event. Klik "+ Tambah / Kelola Event" untuk mulai.
             </div>
         <?php else: ?>
         <table>

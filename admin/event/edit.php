@@ -3,8 +3,10 @@ session_start();
 require_once '../config.php';
 requireAdminLogin();
 require_once __DIR__ . '/../../config/db.php';
+require_once __DIR__ . '/../../config/event_type.php';
 
 $db    = getDB();
+ensureEventTypeTable($db);
 $error = '';
 $id    = (int)($_GET['id'] ?? 0);
 

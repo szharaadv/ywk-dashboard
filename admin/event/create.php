@@ -3,14 +3,70 @@ session_start();
 require_once '../config.php';
 requireAdminLogin();
 require_once __DIR__ . '/../../config/db.php';
+require_once __DIR__ . '/../../config/event_type.php';
 
 $db    = getDB();
+ensureEventTypeTable($db);
 $error = '';
 
-// Daftar event type dari tabel master
-$event_types = $db->query("SELECT kode, label FROM ywk_event_type ORDER BY urutan, id")->fetchAll(PDO::FETCH_ASSOC);
+// Simpan pesan lalu muat ulang halaman ini (supaya refresh tidak menyimpan dua kali)
+function backWithMessage(string $msg, bool $ok = true): void {
+    $_SESSION['event_flash'] = ['msg' => $msg, 'ok' => $ok];
+    header('Location: create.php');
+    exit;
+}
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+$action = $_SERVER['REQUEST_METHOD'] === 'POST' ? ($_POST['action'] ?? 'event') : '';
+
+// ===== SIMPAN PARTICIPANTS =====
+if ($action === 'participants') {
+    $tahun = (int) ($_POST['tahun'] ?? date('Y'));
+    $stmt  = $db->prepare("
+        INSERT INTO ywk_event_config (tahun, jenis_event, participants)
+        VALUES (?, ?, ?)
+        ON DUPLICATE KEY UPDATE participants = VALUES(participants)
+    ");
+    $stmt->execute([$tahun, 'YWKS', (int) ($_POST['participants_ywks'] ?? 0)]);
+    $stmt->execute([$tahun, 'YGP',  (int) ($_POST['participants_ygp']  ?? 0)]);
+    backWithMessage("✓ Participants tahun $tahun disimpan.");
+}
+
+// ===== TAMBAH / UPDATE TIPE =====
+if ($action === 'type_save') {
+    $id     = (int) ($_POST['id'] ?? 0);
+    $kode   = preg_replace('/[^A-Z0-9\-]/', '', strtoupper($_POST['kode'] ?? ''));
+    $label  = trim($_POST['label'] ?? '');
+    $urutan = (int) ($_POST['urutan'] ?? 0);
+
+    if ($label === '' || ($id === 0 && $kode === '')) backWithMessage('Kode dan Label wajib diisi.', false);
+    try {
+        if ($id > 0) {
+            // Kode dikunci supaya data event lama tetap valid
+            $db->prepare("UPDATE ywk_event_type SET label=?, urutan=? WHERE id=?")->execute([$label, $urutan, $id]);
+        } else {
+            $db->prepare("INSERT INTO ywk_event_type (kode, label, urutan) VALUES (?,?,?)")->execute([$kode, $label, $urutan]);
+        }
+    } catch (PDOException $e) {
+        backWithMessage(strpos($e->getMessage(), 'Duplicate') !== false
+            ? "Kode \"$kode\" sudah ada. Pakai kode lain."
+            : 'Gagal menyimpan: ' . $e->getMessage(), false);
+    }
+    backWithMessage("✓ Event type \"$label\" disimpan.");
+}
+
+// ===== HAPUS TIPE (hanya kalau tidak dipakai event) =====
+if ($action === 'type_delete') {
+    $stmt = $db->prepare("
+        DELETE FROM ywk_event_type
+        WHERE id = ? AND NOT EXISTS (SELECT 1 FROM ywk_event e WHERE e.jenis_event = ywk_event_type.kode)
+    ");
+    $stmt->execute([(int) ($_POST['id'] ?? 0)]);
+    if ($stmt->rowCount()) backWithMessage('✓ Event type dihapus.');
+    backWithMessage('Event type tidak bisa dihapus karena masih dipakai event.', false);
+}
+
+// ===== SIMPAN EVENT =====
+if ($action === 'event') {
     $tahun      = (int)  ($_POST['tahun']       ?? date('Y'));
     $judul      = trim(   $_POST['judul_materi'] ?? '');
     $peserta    = trim(   $_POST['peserta']      ?? '');
@@ -53,12 +109,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 }
+
+// ===== DATA TAMPILAN =====
+$flash = $_SESSION['event_flash'] ?? null;
+unset($_SESSION['event_flash']);
+
+$event_types = $db->query("
+    SELECT t.*, (SELECT COUNT(*) FROM ywk_event e WHERE e.jenis_event = t.kode) AS dipakai
+    FROM ywk_event_type t ORDER BY t.urutan, t.id
+")->fetchAll(PDO::FETCH_ASSOC);
+
+$configs = [];
+foreach ($db->query("SELECT tahun, jenis_event, participants FROM ywk_event_config ORDER BY tahun DESC") as $r) {
+    $configs[(int) $r['tahun']][$r['jenis_event']] = (int) $r['participants'];
+}
+$this_year = (int) date('Y');
 ?>
 <!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <title>Add Event — Admin YWK</title>
+    <title>Kelola Event — Admin YWK</title>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body { font-family: 'Segoe UI', sans-serif; background: #f0f2f5; }
@@ -72,7 +143,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         .back-btn:hover { color:#fff; }
         .topbar-title { font-size:15px; font-weight:700; color:#fff; }
 
-        .content { padding:1.5rem; max-width:680px; }
+        .content { padding:1.25rem; }
+        .layout { display:grid; grid-template-columns:minmax(0,3fr) minmax(0,2fr); gap:1rem; align-items:start; }
+        .side { display:flex; flex-direction:column; gap:1rem; }
+        @media (max-width:950px) { .layout { grid-template-columns:1fr; } }
 
         .card { background:#fff; border:1px solid #e5e7eb; border-radius:12px; padding:1.5rem; }
 
@@ -123,6 +197,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         .btn-cancel:hover { background:#f4f5f7; }
 
+        .btn-sm {
+            background:#fff; color:#374151; border:1px solid #e5e7eb;
+            border-radius:8px; padding:7px 10px; font-size:12px; font-weight:600; cursor:pointer;
+        }
+        .btn-sm:hover { background:#f4f5f7; }
+        .side .form-control { margin-bottom:0; padding:7px 10px; }
+        .note { font-size:11px; color:#6b7280; line-height:1.5; margin-bottom:12px; }
+        .row-year { display:grid; grid-template-columns:90px 1fr 1fr auto; gap:8px; align-items:end; }
+        .row-type { display:grid; grid-template-columns:80px 1fr 60px 38px 38px; gap:8px; align-items:center; margin-bottom:8px; }
+        .row-type form { display:contents; }
+        .row-type.head { font-size:11px; font-weight:700; color:#6b7280; margin-bottom:4px; }
+        .row-type.add  { margin-top:12px; padding-top:12px; border-top:1px solid #f0f0f0; grid-template-columns:80px 1fr 60px 84px; }
+        .row-type.add .btn { padding:8px 0; }
+        .kode { font-size:11px; font-weight:700; color:#D0021B; background:#FDECEA; border-radius:20px; padding:3px 8px; text-align:center; overflow:hidden; text-overflow:ellipsis; }
+        .rekap { width:100%; border-collapse:collapse; font-size:12px; margin-top:12px; }
+        .rekap th, .rekap td { padding:6px 8px; text-align:center; border-bottom:1px solid #f0f0f0; color:#374151; }
+        .rekap th { font-size:11px; color:#6b7280; background:#f4f5f7; }
+
+        .alert-success {
+            background:#EAF3DE; color:#3B6D11;
+            padding:10px 14px; border-radius:8px;
+            font-size:13px; margin-bottom:1rem;
+        }
         .alert-danger {
             background:#FDECEA; color:#7B0000;
             padding:10px 14px; border-radius:8px;
@@ -134,16 +231,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 <div class="topbar">
     <a href="index.php" class="back-btn">← Back</a>
-    <div class="topbar-title">Add Event</div>
+    <div class="topbar-title">Kelola Event</div>
 </div>
 
 <div class="content">
     <?php if ($error): ?>
         <div class="alert-danger" style="margin-bottom:1rem;">⚠ <?= htmlspecialchars($error) ?></div>
     <?php endif; ?>
+    <?php if ($flash): ?>
+        <div class="alert-<?= $flash['ok'] ? 'success' : 'danger' ?>"><?= htmlspecialchars($flash['msg']) ?></div>
+    <?php endif; ?>
 
+    <div class="layout">
     <div class="card">
-        <form method="POST" enctype="multipart/form-data">
+        <form method="POST" enctype="multipart/form-data" id="eventForm">
+            <input type="hidden" name="action" value="event">
 
             <div class="section-title">Event Info</div>
 
@@ -228,9 +330,103 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         </form>
     </div>
+
+    <div class="side">
+        <!-- Participants -->
+        <div class="card">
+            <div class="section-title">Participants</div>
+            <form method="POST" class="side-form">
+                <input type="hidden" name="action" value="participants">
+                <div class="row-year">
+                    <div>
+                        <label class="form-label">Year</label>
+                        <input type="number" name="tahun" id="cfgTahun" class="form-control" value="<?= $this_year ?>" min="2020" max="2035" required>
+                    </div>
+                    <div>
+                        <label class="form-label">YWKS</label>
+                        <input type="number" name="participants_ywks" id="cfgYwks" class="form-control" value="<?= $configs[$this_year]['YWKS'] ?? 0 ?>" min="0" required>
+                    </div>
+                    <div>
+                        <label class="form-label">YGP Internal</label>
+                        <input type="number" name="participants_ygp" id="cfgYgp" class="form-control" value="<?= $configs[$this_year]['YGP'] ?? 0 ?>" min="0" required>
+                    </div>
+                    <button type="submit" class="btn" style="padding:9px 16px;">Simpan</button>
+                </div>
+            </form>
+            <?php if ($configs): ?>
+            <table class="rekap">
+                <tr><th>Year</th><th>YWKS</th><th>YGP Internal</th></tr>
+                <?php foreach ($configs as $y => $c): ?>
+                <tr><td><b><?= $y ?></b></td><td><?= $c['YWKS'] ?? 0 ?></td><td><?= $c['YGP'] ?? 0 ?></td></tr>
+                <?php endforeach; ?>
+            </table>
+            <?php endif; ?>
+        </div>
+
+        <!-- Event type -->
+        <div class="card">
+            <div class="section-title">Event Type</div>
+            <div class="note">Dashboard hanya punya panel untuk <b>YWKS</b> dan <b>YGP</b>. Tipe lain tetap bisa dipilih dan tersimpan. Tipe yang sudah dipakai event tidak bisa dihapus.</div>
+            <div class="row-type head"><span>Kode</span><span>Label</span><span>Urutan</span><span></span><span></span></div>
+            <?php foreach ($event_types as $t): ?>
+            <div class="row-type">
+                <form method="POST" class="side-form">
+                    <input type="hidden" name="action" value="type_save">
+                    <input type="hidden" name="id" value="<?= $t['id'] ?>">
+                    <span class="kode"><?= htmlspecialchars($t['kode']) ?></span>
+                    <input type="text" name="label" class="form-control" value="<?= htmlspecialchars($t['label']) ?>" maxlength="60" required>
+                    <input type="number" name="urutan" class="form-control" value="<?= (int) $t['urutan'] ?>" min="0">
+                    <button type="submit" class="btn-sm" title="Simpan perubahan">💾</button>
+                </form>
+                <?php if ((int) $t['dipakai'] === 0): ?>
+                <form method="POST" class="side-form" onsubmit="return confirm('Hapus event type ini?')">
+                    <input type="hidden" name="action" value="type_delete">
+                    <input type="hidden" name="id" value="<?= $t['id'] ?>">
+                    <button type="submit" class="btn-sm" title="Hapus">🗑</button>
+                </form>
+                <?php else: ?>
+                <span title="Dipakai <?= (int) $t['dipakai'] ?> event" style="text-align:center;">🔒</span>
+                <?php endif; ?>
+            </div>
+            <?php endforeach; ?>
+            <form method="POST" class="side-form row-type add">
+                <input type="hidden" name="action" value="type_save">
+                <input type="text" name="kode" class="form-control" placeholder="SGA" maxlength="20" style="text-transform:uppercase;" required>
+                <input type="text" name="label" class="form-control" placeholder="Small Group Activity" maxlength="60" required>
+                <input type="number" name="urutan" class="form-control" value="<?= count($event_types) + 1 ?>" min="0">
+                <button type="submit" class="btn">Tambah</button>
+            </form>
+        </div>
+    </div>
+    </div>
 </div>
 
 <script>
+// Isi participants sesuai tahun yang diketik
+const CONFIGS = <?= json_encode((object) $configs) ?>;
+document.getElementById('cfgTahun').addEventListener('input', e => {
+    const c = CONFIGS[e.target.value] ?? {};
+    document.getElementById('cfgYwks').value = c.YWKS ?? 0;
+    document.getElementById('cfgYgp').value  = c.YGP ?? 0;
+});
+
+// Isian event yang belum disimpan tidak hilang saat menyimpan participants/tipe (kecuali foto)
+const eventForm = document.getElementById('eventForm');
+const DRAFT_KEY = 'ywk_event_draft';
+document.querySelectorAll('.side-form').forEach(f => f.addEventListener('submit', e => {
+    if (e.defaultPrevented) return;
+    const draft = Object.fromEntries([...new FormData(eventForm)].filter(([k, v]) => k !== 'action' && typeof v === 'string'));
+    sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+}));
+const draft = JSON.parse(sessionStorage.getItem(DRAFT_KEY) || 'null');
+sessionStorage.removeItem(DRAFT_KEY);
+if (draft) {
+    for (const [name, value] of Object.entries(draft)) {
+        const el = eventForm.elements[name];
+        if (el && (el.tagName !== 'SELECT' || [...el.options].some(o => o.value === value))) el.value = value;
+    }
+}
+
 function previewFoto(input) {
     const preview = document.getElementById('fotoPreview');
     if (input.files && input.files[0]) {

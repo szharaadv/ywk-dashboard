@@ -34,13 +34,17 @@ $page_title = 'YWK EVENT';
         .winner-card.rank-2 { border-top: 3px solid #888; }
         .winner-card.rank-3 { border-top: 3px solid #3B6D11; }
 
-        .winner-card img {
-            width: 100%; height: 120px;
+        /* 16:9, sama dengan hasil pengatur foto di admin (assets/js/photo-crop.js) */
+        .winner-photo {
+            position: relative; overflow: hidden; flex-shrink: 0;
+            width: 100%; aspect-ratio: 16/9; background: #f4f5f7;
+        }
+        .winner-photo img {
+            position: absolute; inset: 0; width: 100%; height: 100%;
             object-fit: cover; display: block;
         }
         .winner-card-no-img {
-            width: 100%; height: 120px;
-            background: #f4f5f7;
+            position: absolute; inset: 0;
             display: flex; align-items: center; justify-content: center;
             font-size: 28px;
         }
@@ -106,7 +110,7 @@ $page_title = 'YWK EVENT';
         }
         .gallery-sub-count { font-size:10px; font-weight:600; color:var(--th-muted,#6b7280); letter-spacing:0; }
         .winner-sub-grid {
-            display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr));
+            display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr));
             gap:14px; grid-auto-flow:dense;
         }
         .winner-empty { grid-column:1/-1; text-align:center; color:#9ca3af; padding:1.5rem; font-size:12px; }
@@ -311,11 +315,10 @@ fetch('../api/event_data.php' + API_QS)
         function buildWinnerCard(ev) {
             const { text, cls, badgeCls } = getRankInfo(ev.peringkat);
             const rankIcon = ev.peringkat==1?'🥇':ev.peringkat==2?'🥈':ev.peringkat==3?'🥉':'';
-            const imgHtml  = ev.foto
-                ? `<img src="../assets/img/${ev.foto}" alt="${ev.judul_materi??''}"
-                        onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
-                   <div class="winner-card-no-img" style="display:none;">📷</div>`
-                : `<div class="winner-card-no-img">📷</div>`;
+            const src      = '../assets/img/' + encodeURIComponent(ev.foto ?? '');
+            const imgHtml  = `<div class="winner-photo">${ev.foto
+                ? `<img src="${src}" alt="" onerror="this.outerHTML='<div class=&quot;winner-card-no-img&quot;>📷</div>'">`
+                : '<div class="winner-card-no-img">📷</div>'}</div>`;
             return `<div class="winner-card ${cls}" data-rank="${ev.peringkat}" data-section="${ev.departemen??''}">
                 ${rankIcon?`<div class="ranking-ribbon rank-${ev.peringkat}">${rankIcon}</div>`:''}
                 ${imgHtml}

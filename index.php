@@ -91,6 +91,46 @@ $ppm_total = count(array_filter(
     
         /* Filter Kaizen Analytics */
         .kaizen-fy-select { font-family:inherit; font-size:9px; font-weight:700; color:var(--th-muted); background:var(--th-inset); border:1px solid var(--th-line); border-radius:6px; padding:2px 4px; cursor:pointer; }
+        /* YWK Event: YWKS & YGP selalu sama besar. Foto 16:9, sama dengan hasil pengatur foto di admin (assets/js/photo-crop.js);
+           lebar kolom mengikuti tinggi layar supaya kotak foto pas 16:9 */
+        @media (min-width: 901px) {
+            .home-grid { grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) clamp(280px, min(88.9vh - 470px, 22vw), 420px); }
+        }
+        .ev-sections  { flex:1; min-height:0; display:flex; flex-direction:column; gap:10px; overflow:hidden; }
+        .ev-section   { position:relative; flex:1 1 0; min-height:0; display:flex; flex-direction:column; }
+        .ev-label     { font-size:10px; font-weight:800; color:#7B0000; text-transform:uppercase; letter-spacing:.06em;
+                        padding:4px 0; border-bottom:2px solid var(--th-accent); margin-bottom:6px; flex-shrink:0; }
+        .ev-slide     { flex:1 1 0; min-height:0; display:flex; }
+        .ev-card      { flex:1; min-width:0; display:flex; flex-direction:column; overflow:hidden;
+                        border:2px solid var(--th-line); border-radius:10px; background:var(--th-card); }
+        .ev-photo     { flex:0 1 auto; aspect-ratio:16/9; min-height:0; position:relative; overflow:hidden; background:var(--th-inset); }
+        .ev-photo img { position:absolute; inset:0; width:100%; height:100%; display:block; object-fit:cover; }
+        .ev-noimg     { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:28px; }
+        .ev-badge     { position:absolute; top:6px; right:6px; font-size:10px; font-weight:700; padding:3px 10px;
+                        border-radius:20px; box-shadow:0 1px 4px rgba(0,0,0,.2); white-space:nowrap; }
+        .ev-info      { flex:1 0 auto; padding:6px 10px 0; }
+        .ev-title     { font-size:12px; font-weight:700; color:var(--th-text); line-height:16px; height:32px; margin-bottom:2px;
+                        overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow-wrap:anywhere; }
+        .ev-meta      { font-size:10px; line-height:14px; height:14px; color:var(--th-muted);
+                        white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .ev-dept      { color:var(--th-accent); font-weight:600; }
+        .ev-dots      { flex-shrink:0; display:flex; align-items:center; justify-content:center; gap:4px; height:6px; margin:5px 10px 6px; }
+        .ev-dots i    { width:6px; height:6px; border-radius:3px; background:var(--th-line); }
+        .ev-dots i.on { width:16px; background:var(--th-accent); }
+        .ev-empty     { flex:1; display:flex; align-items:center; justify-content:center; font-size:11px; color:var(--th-muted);
+                        border:1px dashed var(--th-line); border-radius:10px; }
+        .ev-part      { flex-shrink:0; margin-top:6px; background:var(--th-inset); border-radius:8px; padding:3px 10px;
+                        display:flex; align-items:center; justify-content:space-between; }
+        .ev-part span { font-size:9px; color:var(--th-muted); text-transform:uppercase; letter-spacing:.04em; }
+        .ev-part b    { font-size:18px; font-weight:700; color:var(--th-accent); line-height:1.3; }
+        /* Layar pendek: Participants naik ke baris judul, peserta & departemen sebaris */
+        @media (max-height: 850px) and (min-width: 901px) {
+            .home-grid { grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) clamp(280px, min(88.9vh - 385px, 22vw), 420px); }
+            .ev-part   { position:absolute; top:0; right:0; margin:0; padding:0; background:none; gap:6px; }
+            .ev-part b { font-size:14px; }
+            .ev-metas  { display:flex; gap:8px; }
+        }
+        @media (max-width: 900px) { .home-col-event { min-height:max-content; } .ev-sections, .ev-section, .ev-slide { flex:0 0 auto; } .ev-photo { flex-shrink:0; } .ev-empty { min-height:120px; } }
         .kaizen-bulan-group { display:flex; border:1px solid var(--th-line); border-radius:6px; overflow:hidden; }
         .kaizen-bulan-btn { font-family:inherit; font-size:9px; font-weight:700; padding:3px 5px; border:0; border-left:1px solid var(--th-line); background:var(--th-inset); color:var(--th-muted); cursor:pointer; }
         .kaizen-bulan-btn:first-child { border-left:0; }
@@ -322,44 +362,20 @@ $ppm_total = count(array_filter(
                                     </div>
                                 </div>
 
-                                <div style="flex:1; min-height:0; display:flex; flex-direction:column; gap:6px; overflow:hidden;">
+                                <div class="ev-sections">
 
                                     <!-- YWKS -->
-                                    <div style="flex:1; min-height:0; display:flex; flex-direction:column;">
-                                        <div id="label-ywks"
-                                            style="font-size:10px;font-weight:800;color:#7B0000;
-                                                    text-transform:uppercase;letter-spacing:.06em;
-                                                    padding:4px 0;border-bottom:2px solid var(--th-accent);
-                                                    margin-bottom:6px;flex-shrink:0;">YWKS</div>
-                                        <div id="scroll-ywks"
-                                            style="flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;"></div>
-                                        <div style="padding-top:6px;border-top:1px solid #f0f0f0;margin-top:6px;flex-shrink:0;">
-                                            <div style="background:var(--th-inset);border-radius:8px;padding:6px 10px;">
-                                                <div style="font-size:9px;color:var(--th-muted);text-transform:uppercase;letter-spacing:0.04em;">Participants</div>
-                                                <div style="font-size:18px;font-weight:700;color:var(--th-accent);" id="ywks-participants">—</div>
-                                            </div>
-                                        </div>
+                                    <div class="ev-section">
+                                        <div class="ev-label">YWKS</div>
+                                        <div class="ev-slide" id="scroll-ywks"></div>
+                                        <div class="ev-part"><span>Participants</span><b id="ywks-participants">—</b></div>
                                     </div>
 
                                     <!-- YGP Internal -->
-                                    <div style="flex:1; min-height:0; display:flex; flex-direction:column;">
-                                        <div id="label-yjp"
-                                            style="font-size:10px;font-weight:800;color:#7B0000;
-                                                    text-transform:uppercase;letter-spacing:.06em;
-                                                    padding:4px 0;border-bottom:2px solid var(--th-accent);
-                                                    margin-bottom:6px;flex-shrink:0;">YGP INTERNAL</div>
-                                        <div id="scroll-yjp"
-                                              style="flex:1;min-height:0;overflow-x:auto;overflow-y:hidden;
-                                                    display:flex;flex-direction:row;gap:8px;align-items:flex-start;"></div>
-                                        <div style="padding-top:6px;border-top:1px solid #f0f0f0;
-                                                    margin-top:6px;flex-shrink:0;">
-                                            <div style="background:var(--th-inset);border-radius:8px;padding:6px 10px;">
-                                                <div style="font-size:9px;color:var(--th-muted);text-transform:uppercase;
-                                                            letter-spacing:0.04em;">Participants</div>
-                                                <div style="font-size:18px;font-weight:700;color:var(--th-accent);"
-                                                    id="event-total-participants">—</div>
-                                            </div>
-                                        </div>
+                                    <div class="ev-section">
+                                        <div class="ev-label">YGP Internal</div>
+                                        <div class="ev-slide" id="scroll-yjp"></div>
+                                        <div class="ev-part"><span>Participants</span><b id="event-total-participants">—</b></div>
                                     </div>
 
                                 </div>
@@ -994,92 +1010,67 @@ fetch(API_BASE + 'overview_event.php')
     .then(d => {
         const badge = document.getElementById('event-tahun-badge');
         if (badge && d.tahun) badge.textContent = d.tahun;
-        document.getElementById('event-total-participants').textContent = d.total_participants ?? '—';
+
+        const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
         function rankBadge(rank) {
             const r = parseInt(rank);
-            if (isNaN(r) || r <= 0) return { label:'', bg:'#f4f5f7', color:'#6b7280', border:'#e5e7eb' };
-            const suffix = (n) => {
-                if (n % 100 >= 11 && n % 100 <= 13) return n+'th';
-                switch(n%10){case 1:return n+'st';case 2:return n+'nd';case 3:return n+'rd';default:return n+'th';}
-            };
-            const medal  = r===1?'🥇 ':r===2?'🥈 ':r===3?'🥉 ':'';
-            const colors = {
-                1:{bg:'#D0021B',color:'#fff',border:'#D0021B'},
-                2:{bg:'#374151',color:'#fff',border:'#374151'},
-                3:{bg:'#3B6D11',color:'#fff',border:'#3B6D11'},
-            };
-            const c = colors[r] ?? {bg:'#185FA5',color:'#fff',border:'#185FA5'};
-            return { label:`${medal}${suffix(r)} Winner`, ...c };
+            if (isNaN(r) || r <= 0) return { html:'', border:'var(--th-line)' };
+            const t      = r % 100;
+            const suffix = t >= 11 && t <= 13 ? 'th' : ({1:'st',2:'nd',3:'rd'}[r % 10] ?? 'th');
+            const medal  = {1:'🥇 ',2:'🥈 ',3:'🥉 '}[r] ?? '';
+            const bg     = {1:'#D0021B',2:'#374151',3:'#3B6D11'}[r] ?? '#185FA5';
+            return { html:`<span class="ev-badge" style="background:${bg};color:#fff;">${medal}${r}${suffix} Winner</span>`, border:bg };
         }
 
         function buildSlideshow(containerId, photos) {
             const wrap = document.getElementById(containerId);
-            if (!wrap || !photos || !photos.length) return;
+            if (!wrap) return;
+            if (!photos || !photos.length) {
+                wrap.innerHTML = '<div class="ev-empty">No photo yet</div>';
+                return;
+            }
 
             let idx = 0;
 
             function render() {
-                const ev = photos[idx];
-                const r  = parseInt(ev.peringkat);
-                const suffix = n => {
-                    if (n%100>=11&&n%100<=13) return n+'th';
-                    switch(n%10){case 1:return n+'st';case 2:return n+'nd';case 3:return n+'rd';default:return n+'th';}
-                };
-                const medal  = r===1?'🥇 ':r===2?'🥈 ':r===3?'🥉 ':'';
-                const colors = {1:{bg:'#D0021B',color:'#fff',border:'#D0021B'},2:{bg:'#374151',color:'#fff',border:'#374151'},3:{bg:'#3B6D11',color:'#fff',border:'#3B6D11'}};
-                const c = colors[r] ?? {bg:'#185FA5',color:'#fff',border:'#185FA5'};
-                const badgeHtml = !isNaN(r)&&r>0
-                    ? `<span style="position:absolute;top:8px;right:8px;font-size:10px;font-weight:700;
-                        padding:3px 10px;border-radius:20px;background:${c.bg};color:${c.color};
-                        box-shadow:0 1px 4px rgba(0,0,0,0.2);white-space:nowrap;">
-                        ${medal}${suffix(r)} Winner</span>` : '';
-                const imgHtml = ev.foto
-                    ? `<img src="assets/img/${ev.foto}" style="width:100%;height:130px;object-fit:cover;border-radius:8px 8px 0 0;display:block;" onerror="this.style.display='none'">`
-                    : `<div style="width:100%;height:130px;background:var(--th-card);border-radius:8px 8px 0 0;display:flex;align-items:center;justify-content:center;font-size:28px;">📷</div>`;
-
+                const ev    = photos[idx];
+                const badge = rankBadge(ev.peringkat);
+                const src   = 'assets/img/' + encodeURIComponent(ev.foto ?? '');
                 wrap.innerHTML = `
-                    <div style="border:2px solid ${c.border};border-radius:10px;background:var(--th-card);overflow:hidden;flex-shrink:0;width:100%;">
-                        <div style="position:relative;">${imgHtml}${badgeHtml}</div>
-                        <div style="padding:8px 10px;">
-                            <div style="font-size:12px;font-weight:700;color:var(--th-text);line-height:1.3;margin-bottom:3px;">${ev.judul_materi??'—'}</div>
-                            <div style="font-size:10px;color:var(--th-muted);">${ev.peserta??'—'}</div>
-                            ${ev.departemen?`<div style="font-size:10px;color:var(--th-accent);font-weight:600;margin-top:2px;">${ev.departemen}</div>`:''}
+                    <div class="ev-card" style="border-color:${badge.border};">
+                        <div class="ev-photo">
+                            <div class="ev-noimg">📷</div>
+                            ${ev.foto ? `<img src="${src}" alt="${esc(ev.judul_materi)}" onerror="this.remove()">` : ''}
+                            ${badge.html}
                         </div>
-                        <!-- Progress dots -->
-                        <div style="display:flex;align-items:center;gap:4px;padding:4px 10px 8px;justify-content:center;">
-                            ${photos.map((_,i)=>`<div style="width:${i===idx?'16px':'6px'};height:6px;border-radius:3px;background:${i===idx?'var(--th-accent)':'var(--th-line)'};transition:all .3s;"></div>`).join('')}
+                        <div class="ev-info">
+                            <div class="ev-title" title="${esc(ev.judul_materi)}">${esc(ev.judul_materi || '—')}</div>
+                            <div class="ev-metas">
+                                <div class="ev-meta">${esc(ev.peserta || '—')}</div>
+                                <div class="ev-meta ev-dept">${esc(ev.departemen)}</div>
+                            </div>
                         </div>
+                        <div class="ev-dots">${photos.map((_, i) => `<i class="${i === idx ? 'on' : ''}"></i>`).join('')}</div>
                     </div>`;
+                // Kotak kamera hanya untuk foto yang gagal dimuat
+                const main = wrap.querySelector('.ev-photo img');
+                if (main) main.onload = () => wrap.querySelector('.ev-noimg')?.remove();
             }
 
             render();
 
             // Auto slideshow tiap 3 detik
-            setInterval(() => {
-                idx = (idx + 1) % photos.length;
-                render();
-            }, 3000);
+            if (photos.length > 1) {
+                setInterval(() => {
+                    idx = (idx + 1) % photos.length;
+                    render();
+                }, 3000);
+            }
         }
 
-        const wrapYwks  = document.getElementById('scroll-ywks');
-        const labelYwks = document.getElementById('label-ywks');
-        const wrapYjp   = document.getElementById('scroll-yjp');
-        const labelYjp  = document.getElementById('label-yjp');
-
-        if (d.photos_ywks && d.photos_ywks.length) {
-            buildSlideshow('scroll-ywks', d.photos_ywks);
-        } else {
-            if (labelYwks) labelYwks.style.display = 'none';
-            if (wrapYwks)  wrapYwks.style.display  = 'none';
-        }
-
-        if (d.photos_yjp && d.photos_yjp.length) {
-            buildSlideshow('scroll-yjp', d.photos_yjp);
-        } else {
-            if (labelYjp) labelYjp.style.display = 'none';
-            if (wrapYjp)  wrapYjp.style.display  = 'none';
-        }
+        buildSlideshow('scroll-ywks', d.photos_ywks);
+        buildSlideshow('scroll-yjp', d.photos_yjp);
 
         // Participants per section
         const elYwks = document.getElementById('ywks-participants');

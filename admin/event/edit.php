@@ -206,13 +206,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <?php else: ?>
                 <img id="fotoPreview" class="preview-img" style="display:none;">
             <?php endif; ?>
+            <button type="button" id="fotoAtur" class="btn-cancel" style="display:none; cursor:pointer; margin-bottom:14px;">✂ Atur Posisi Foto</button>
             <div class="upload-zone" onclick="document.getElementById('fotoInput').click()">
                 <div style="font-size:28px;margin-bottom:6px;">📷</div>
                 <div style="font-size:13px;font-weight:600;color:#374151;">Ganti Foto (opsional)</div>
-                <div style="font-size:11px;color:#6b7280;margin-top:4px;">JPG, PNG — max 5MB</div>
+                <div style="font-size:11px;color:#6b7280;margin-top:4px;">JPG, PNG — bisa digeser &amp; di-zoom setelah dipilih</div>
                 <input type="file" id="fotoInput" name="foto"
-                       accept=".jpg,.jpeg,.png" style="display:none"
-                       onchange="previewFoto(this)">
+                       accept=".jpg,.jpeg,.png" style="display:none">
             </div>
             <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:8px;">
                 <a href="index.php" class="btn-cancel">Batal</a>
@@ -221,18 +221,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </form>
     </div>
 </div>
+<script src="../../assets/js/photo-crop.js?v=<?= filemtime(__DIR__ . '/../../assets/js/photo-crop.js') ?>"></script>
 <script>
-function previewFoto(input) {
-    const preview = document.getElementById('fotoPreview');
-    if (input.files && input.files[0]) {
-        const reader = new FileReader();
-        reader.onload = e => {
-            preview.src = e.target.result;
-            preview.style.display = 'block';
-        };
-        reader.readAsDataURL(input.files[0]);
-    }
-}
+setupPhotoCrop({
+    input:    document.getElementById('fotoInput'),
+    preview:  document.getElementById('fotoPreview'),
+    button:   document.getElementById('fotoAtur'),
+    existing: <?= json_encode($ev['foto'] ? '../../assets/img/' . rawurlencode($ev['foto']) : null, JSON_UNESCAPED_SLASHES) ?>,
+});
 </script>
 </body>
 </html>

@@ -315,13 +315,13 @@ $this_year = (int) date('Y');
                     Click for Upload Photo
                 </div>
                 <div style="font-size:11px; color:#6b7280; margin-top:4px;">
-                    JPG, PNG — max 5MB (optional)
+                    JPG, PNG (optional) — bisa digeser &amp; di-zoom setelah dipilih
                 </div>
                 <input type="file" id="fotoInput" name="foto"
-                       accept=".jpg,.jpeg,.png" style="display:none"
-                       onchange="previewFoto(this)">
+                       accept=".jpg,.jpeg,.png" style="display:none">
                 <img id="fotoPreview" class="preview-img">
             </div>
+            <button type="button" id="fotoAtur" class="btn-cancel" style="display:none; cursor:pointer; margin-bottom:14px;">✂ Atur Posisi Foto</button>
 
             <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:8px;">
                 <a href="index.php" class="btn-cancel">Batal</a>
@@ -401,6 +401,7 @@ $this_year = (int) date('Y');
     </div>
 </div>
 
+<script src="../../assets/js/photo-crop.js?v=<?= filemtime(__DIR__ . '/../../assets/js/photo-crop.js') ?>"></script>
 <script>
 // Isi participants sesuai tahun yang diketik
 const CONFIGS = <?= json_encode((object) $configs) ?>;
@@ -427,17 +428,12 @@ if (draft) {
     }
 }
 
-function previewFoto(input) {
-    const preview = document.getElementById('fotoPreview');
-    if (input.files && input.files[0]) {
-        const reader = new FileReader();
-        reader.onload = e => {
-            preview.src = e.target.result;
-            preview.style.display = 'block';
-        };
-        reader.readAsDataURL(input.files[0]);
-    }
-}
+setupPhotoCrop({
+    input:    document.getElementById('fotoInput'),
+    preview:  document.getElementById('fotoPreview'),
+    button:   document.getElementById('fotoAtur'),
+    existing: null,
+});
 </script>
 </body>
 </html>

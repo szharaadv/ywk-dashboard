@@ -13,7 +13,7 @@ echo "\xEF\xBB\xBF";
 $out = fopen('php://output', 'w');
 
 // Header
-fputcsv($out, ['Periode (YYYY-MM)', 'ITO Days', 'Inventory Amount']);
+fputcsv($out, ['Period (YYYY-MM)', 'ITO Days', 'Inventory Amount']);
 
 // Contoh data — Periode format YYYY-MM, satu baris per bulan (boleh lintas tahun, mulai 2022)
 fputcsv($out, ['2022-04', '85', '70']);

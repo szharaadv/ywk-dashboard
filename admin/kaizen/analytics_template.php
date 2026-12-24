@@ -11,7 +11,7 @@ echo "\xEF\xBB\xBF"; // BOM utk Excel
 $out = fopen('php://output', 'w');
 
 // Header — Nama & Dept ditambahkan setelah NIK
-fputcsv($out, ['NIK', 'Nama', 'Dept', 'Category1', 'Category2', 'Category3', 'Category4', 'Category5', 'Date', 'Title', 'Score']);
+fputcsv($out, ['NIK', 'Name', 'Dept', 'Category1', 'Category2', 'Category3', 'Category4', 'Category5', 'Date', 'Title', 'Score']);
 
 // Contoh — kategori valid: PRODUCTIVITY, COST DOWN, QUALITY, SAFETY, 3S3T
 fputcsv($out, ['2007016', 'Suranto', 'QUALITY CONTROL', 'PRODUCTIVITY', '', '', '', '', '2026-07-26', 'Alat Bantu Kerja (Modifikasi Alat Tap)', '8']);

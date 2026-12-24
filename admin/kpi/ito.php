@@ -68,11 +68,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save'])) {
     }
 
     if ($failed > 0) {
-        $alert = "⚠️ $saved data berhasil, $failed data gagal"
+        $alert = "⚠️ $saved records saved, $failed failed"
                . ($first_error ? " — $first_error" : '');
         $alert_type = 'danger';
     } else {
-        $alert = "✓ $saved data berhasil disimpan untuk " . strtoupper($fy);
+        $alert = "✓ $saved records saved for " . strtoupper($fy);
         $alert_type = 'success';
     }
 }
@@ -80,9 +80,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save'])) {
 // ===== HANDLE UPLOAD CSV =====
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['upload'])) {
     if (!isset($_FILES['csv']) || $_FILES['csv']['error'] !== UPLOAD_ERR_OK) {
-        $alert = '❌ File tidak valid atau tidak diupload.'; $alert_type = 'danger';
+        $alert = '❌ The file is invalid or was not uploaded.'; $alert_type = 'danger';
     } elseif (strtolower(pathinfo($_FILES['csv']['name'], PATHINFO_EXTENSION)) !== 'csv') {
-        $alert = '❌ Format file harus CSV. Simpan Excel sebagai CSV dulu.'; $alert_type = 'danger';
+        $alert = '❌ The file must be a CSV. Please save the Excel file as CSV first.'; $alert_type = 'danger';
     } else {
         $handle = fopen($_FILES['csv']['tmp_name'], 'r');
         // Lewati header + deteksi delimiter (, atau ;)
@@ -100,7 +100,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['upload'])) {
         while (($row = fgetcsv($handle, 1000, $delim)) !== false) {
             $periode = parseItoPeriode($row[0] ?? '');
             if (!$periode) {
-                if (trim($row[0] ?? '') !== '') { $failed++; if ($first_error === '') $first_error = "Periode tidak valid: " . trim($row[0]); }
+                if (trim($row[0] ?? '') !== '') { $failed++; if ($first_error === '') $first_error = "Invalid period: " . trim($row[0]); }
                 continue;
             }
             $days = trim($row[1] ?? '');
@@ -117,12 +117,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['upload'])) {
         fclose($handle);
 
         if ($saved === 0 && $failed === 0) {
-            $alert = '⚠️ Tidak ada data valid di file. Pastikan ada baris data di bawah header.'; $alert_type = 'danger';
+            $alert = '⚠️ No valid data in the file. Make sure there are data rows below the header.'; $alert_type = 'danger';
         } elseif ($failed > 0) {
-            $alert = "⚠️ $saved data berhasil, $failed data gagal" . ($first_error ? " — $first_error" : '');
+            $alert = "⚠️ $saved records saved, $failed failed" . ($first_error ? " — $first_error" : '');
             $alert_type = 'danger';
         } else {
-            $alert = "✓ $saved data berhasil diimport dari CSV."; $alert_type = 'success';
+            $alert = "✓ $saved records imported from CSV."; $alert_type = 'success';
         }
     }
 }
@@ -131,7 +131,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['upload'])) {
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_periode'])) {
     try {
         $db->prepare("DELETE FROM kpi_ito WHERE periode = ?")->execute([$_POST['delete_periode']]);
-        $alert = '✓ Data berhasil dihapus.';
+        $alert = '✓ Record deleted.';
         $alert_type = 'success';
     } catch (Exception $e) {
         $alert = "❌ Delete error: " . $e->getMessage();
@@ -162,7 +162,7 @@ foreach ($periodes_view as $p) {
 $pct_filled = round($filled / 12 * 100);
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <title>ITO Input — Admin YWK</title>
@@ -266,7 +266,7 @@ $pct_filled = round($filled / 12 * 100);
 <div class="topbar">
     <div class="topbar-left">
         <a href="index.php" class="back-btn">← Back</a>
-        <div class="topbar-title">Input ITO — Inventory Turn Over</div>
+        <div class="topbar-title">ITO — Inventory Turn Over Input</div>
     </div>
     <div style="font-size:12px; color:rgba(255,255,255,0.7);">
         <?= strtoupper($view_fy) ?>
@@ -283,21 +283,21 @@ $pct_filled = round($filled / 12 * 100);
     <div class="card">
         <div class="card-title">📤 Upload Data (CSV)</div>
         <div class="unit-note">
-            💡 Kolom: <strong>Periode (YYYY-MM)</strong>, <strong>ITO Days</strong>, <strong>Inventory Amount</strong>.
-            Satu baris = satu bulan. Bisa untuk banyak tahun sekaligus (mulai 2022).
-            Simpan Excel sebagai <strong>CSV</strong> sebelum upload.
+            💡 Columns: <strong>Period (YYYY-MM)</strong>, <strong>ITO Days</strong>, <strong>Inventory Amount</strong>.
+            One row = one month. Multiple years can be uploaded at once (from 2022).
+            Save the Excel file as <strong>CSV</strong> before uploading.
         </div>
         <form method="POST" enctype="multipart/form-data" style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
             <input type="hidden" name="upload" value="1">
             <input type="file" name="csv" accept=".csv" required
                    style="font-size:12px; border:1px solid #e5e7eb; border-radius:8px; padding:7px; background:#fff;">
             <button type="submit" class="btn-save" style="margin-top:0;">⬆️ Upload CSV</button>
-            <a href="ito_template.php" class="btn-cancel" style="margin-top:0; margin-left:0;">⬇️ Unduh Template</a>
+            <a href="ito_template.php" class="btn-cancel" style="margin-top:0; margin-left:0;">⬇️ Download Template</a>
         </form>
     </div>
 
     <div class="card">
-        <div class="card-title">Input Data ITO (Manual per FY)</div>
+        <div class="card-title">ITO Data Input (Manual per FY)</div>
 
         <!-- FY Tabs -->
         <div class="fy-tabs">
@@ -310,8 +310,8 @@ $pct_filled = round($filled / 12 * 100);
         </div>
 
         <div class="unit-note">
-            💡 <strong>ITO Days</strong> = jumlah hari inventory · <strong>Inventory Amount</strong> = nilai inventory.
-            Kosongkan bulan yang belum ada datanya.
+            💡 <strong>ITO Days</strong> = number of inventory days · <strong>Inventory Amount</strong> = inventory value.
+            Leave months without data empty.
         </div>
 
         <form method="POST">
@@ -355,7 +355,7 @@ $pct_filled = round($filled / 12 * 100);
 
             <div style="margin-top:12px;">
                 <div class="progress-label">
-                    Progress pengisian: <?= $filled ?>/12 bulan (<?= $pct_filled ?>%)
+                    Completed: <?= $filled ?>/12 months (<?= $pct_filled ?>%)
                 </div>
                 <div class="progress-bar-wrap">
                     <div class="progress-bar-fill" style="width:<?= $pct_filled ?>%;"></div>
@@ -363,7 +363,7 @@ $pct_filled = round($filled / 12 * 100);
             </div>
 
             <div>
-                <button type="submit" class="btn-save">💾 Simpan Data</button>
+                <button type="submit" class="btn-save">💾 Save Data</button>
                 <a href="ito.php?fy=<?= $view_fy ?>" class="btn-cancel">Reset</a>
             </div>
         </form>
@@ -372,18 +372,18 @@ $pct_filled = round($filled / 12 * 100);
     <!-- Existing Data -->
     <div class="card">
         <div class="card-title">
-            Data Tersimpan — <?= strtoupper($view_fy) ?> (<?= count($existing) ?> dari 12 bulan)
+            Saved Data — <?= strtoupper($view_fy) ?> (<?= count($existing) ?> of 12 months)
         </div>
 
         <?php if (empty($existing)): ?>
             <div style="text-align:center; color:#9ca3af; padding:2rem; font-size:13px;">
-                📭 Belum ada data untuk <?= strtoupper($view_fy) ?>
+                📭 No data yet for <?= strtoupper($view_fy) ?>
             </div>
         <?php else: ?>
         <table class="data-table">
             <thead>
                 <tr>
-                    <th>Periode</th>
+                    <th>Period</th>
                     <th>ITO Days</th>
                     <th>Inventory Amount</th>
                     <th></th>
@@ -401,9 +401,9 @@ $pct_filled = round($filled / 12 * 100);
                     </td>
                     <td>
                         <form method="POST" style="display:inline"
-                              onsubmit="return confirm('Hapus data <?= date('M Y', strtotime($p)) ?>?')">
+                              onsubmit="return confirm('Delete data for <?= date('M Y', strtotime($p)) ?>?')">
                             <input type="hidden" name="delete_periode" value="<?= $p ?>">
-                            <button type="submit" class="btn-del">Hapus</button>
+                            <button type="submit" class="btn-del">Delete</button>
                         </form>
                     </td>
                 </tr>

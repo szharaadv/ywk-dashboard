@@ -15,23 +15,23 @@ $out = fopen('php://output', 'w');
 
 // Header row (1 baris rata — 12 kolom)
 fputcsv($out, [
-    'NO', 'NO IP', 'NAMA PEMBUAT', 'IDE YANG DIUSULKAN',
+    'NO', 'NO IP', 'NAME', 'PROPOSED IDEA',
     'Productivity', 'Cost Down', 'Quality', 'Safety', '3S-3T',
-    'DEPT', 'Realisasi', 'TOTAL SCORE'
+    'DEPT', 'Status', 'TOTAL SCORE'
 ]);
 
 // Contoh data
 // Beri tanda "V" pada kolom kategori yang sesuai (boleh lebih dari satu).
-// Kolom "Realisasi" = status (Implemented / Approved / Open).
+// Kolom "Status" (Implemented / Approved / Open).
 fputcsv($out, [
-    '1', '1/YWK/536/12/25', 'Daffa', 'Membuat Tempat untuk Part yang sedang Check Quality',
+    '1', '1/YWK/536/12/25', 'Daffa', 'Make a storage place for parts under quality check',
     '', '', 'V', 'V', '',
     'QC Incoming', 'Implemented', '5'
 ]);
 fputcsv($out, [
-    '2', '2/YWK/537/8/25', 'Iskandar', 'Tabel Std Install Kabel Alternator',
+    '2', '2/YWK/537/8/25', 'Iskandar', 'Standard table for alternator cable installation',
     'V', 'V', '', '', 'V',
-    'Fabrikasi', 'Implemented', '7'
+    'Fabrication', 'Implemented', '7'
 ]);
 
 // Baris kosong untuk diisi

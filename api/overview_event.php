@@ -2,6 +2,7 @@
 header('Content-Type: application/json');
 header('Access-Control-Allow-Origin: *');
 require_once '../config/db.php';
+require_once '../config/event_rank.php';
 
 $db = getDB();
 
@@ -63,7 +64,8 @@ $stmtYwks = $db->prepare("
     ORDER BY peringkat ASC
 ");
 $stmtYwks->execute([':tahun' => $last_tahun]);
-$photos_ywks = $stmtYwks->fetchAll();
+$ranks       = getEventRanks($db);
+$photos_ywks = withRankLabel($stmtYwks->fetchAll(), $ranks);
 
 // YGP Internal photos
 $stmtYjp = $db->prepare("
@@ -75,7 +77,7 @@ $stmtYjp = $db->prepare("
     ORDER BY peringkat ASC
 ");
 $stmtYjp->execute([':tahun' => $last_tahun]);
-$photos_yjp = $stmtYjp->fetchAll();
+$photos_yjp = withRankLabel($stmtYjp->fetchAll(), $ranks);
 
 // Ambil participants per section dari config
 $stmtCfg = $db->prepare("

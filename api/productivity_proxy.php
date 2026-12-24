@@ -19,7 +19,7 @@ if ($response === false) {
     http_response_code(502);
     echo json_encode([
         'success' => false,
-        'error'   => 'Gagal mengambil data productivity dari server upstream',
+        'error'   => 'Failed to fetch productivity data from the upstream server',
     ]);
     exit;
 }

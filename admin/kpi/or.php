@@ -95,7 +95,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save'])) {
             error_log("  ✓ Success");
         } catch (Exception $e) {
             $failed++;
-            $error_msg = "Periode $periode: " . $e->getMessage();
+            $error_msg = "Period $periode: " . $e->getMessage();
             error_log("  ✗ Error: $error_msg");
             $error_details[] = $error_msg;
         }
@@ -104,10 +104,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save'])) {
     error_log("Total saved: $saved");
     
     if ($failed > 0) {
-        $alert = "⚠️ $saved data berhasil, $failed data gagal";
+        $alert = "⚠️ $saved records saved, $failed failed";
         $alert_type = 'danger';
     } else {
-        $alert = "✓ $saved data berhasil disimpan untuk $section - " . strtoupper($fy);
+        $alert = "✓ $saved records saved for $section - " . strtoupper($fy);
         $alert_type = 'success';
     }
 }
@@ -125,7 +125,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_periode'])) {
         $db->prepare("DELETE FROM kpi_operation_ratio WHERE periode = ? AND section = ?")
            ->execute([$periode, $section]);
         error_log("✓ Deleted successfully");
-        $alert      = '✓ Data berhasil dihapus.';
+        $alert      = '✓ Record deleted.';
         $alert_type = 'success';
     } catch (Exception $e) {
         error_log("❌ DELETE ERROR: " . $e->getMessage());
@@ -163,7 +163,7 @@ foreach ($periodes_view as $p) {
 $pct_filled = round($filled / 12 * 100);
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <title>Operation Ratio Input — Admin YWK</title>
@@ -276,7 +276,7 @@ $pct_filled = round($filled / 12 * 100);
 <div class="topbar">
     <div class="topbar-left">
         <a href="index.php" class="back-btn">← Back</a>
-        <div class="topbar-title">Input Operation Ratio</div>
+        <div class="topbar-title">Operation Ratio Input</div>
     </div>
     <div style="font-size:12px; color:rgba(255,255,255,0.7);">
         Section: <?= $view_section ?> · <?= strtoupper($view_fy) ?>
@@ -290,7 +290,7 @@ $pct_filled = round($filled / 12 * 100);
     <?php endif; ?>
 
     <div class="card">
-        <div class="card-title">Input Data Operation Ratio</div>
+        <div class="card-title">Operation Ratio Data Input</div>
 
         <!-- FY Tabs -->
         <div class="fy-tabs">
@@ -313,8 +313,8 @@ $pct_filled = round($filled / 12 * 100);
         </div>
 
         <div class="unit-note">
-            💡 Masukkan <strong>Actual</strong> dan <strong>Target</strong> dalam persen (%).
-            Contoh: 85.5 untuk 85.5%
+            💡 Enter <strong>Actual</strong> and <strong>Target</strong> as a percentage (%).
+            Example: 85.5 for 85.5%
         </div>
 
         <form method="POST">
@@ -359,7 +359,7 @@ $pct_filled = round($filled / 12 * 100);
 
             <div style="margin-top:12px;">
                 <div class="progress-label">
-                    Progress pengisian: <?= $filled ?>/12 bulan (<?= $pct_filled ?>%)
+                    Completed: <?= $filled ?>/12 months (<?= $pct_filled ?>%)
                 </div>
                 <div class="progress-bar-wrap">
                     <div class="progress-bar-fill" style="width:<?= $pct_filled ?>%;"></div>
@@ -367,7 +367,7 @@ $pct_filled = round($filled / 12 * 100);
             </div>
 
             <div>
-                <button type="submit" class="btn-save">💾 Simpan Data</button>
+                <button type="submit" class="btn-save">💾 Save Data</button>
                 <a href="or.php?fy=<?= $view_fy ?>&section=<?= $view_section ?>"
                    class="btn-cancel">Reset</a>
             </div>
@@ -377,19 +377,19 @@ $pct_filled = round($filled / 12 * 100);
     <!-- Existing Data -->
     <div class="card">
         <div class="card-title">
-            Data Tersimpan — <?= $view_section ?> · <?= strtoupper($view_fy) ?>
-            (<?= count($existing) ?> dari 12 bulan)
+            Saved Data — <?= $view_section ?> · <?= strtoupper($view_fy) ?>
+            (<?= count($existing) ?> of 12 months)
         </div>
 
         <?php if (empty($existing)): ?>
             <div style="text-align:center; color:#9ca3af; padding:2rem; font-size:13px;">
-                📭 Belum ada data untuk <?= $view_section ?> - <?= strtoupper($view_fy) ?>
+                📭 No data yet for <?= $view_section ?> - <?= strtoupper($view_fy) ?>
             </div>
         <?php else: ?>
         <table class="data-table">
             <thead>
                 <tr>
-                    <th>Periode</th>
+                    <th>Period</th>
                     <th>Section</th>
                     <th>Actual</th>
                     <th>Target</th>
@@ -423,10 +423,10 @@ $pct_filled = round($filled / 12 * 100);
                     </td>
                     <td>
                         <form method="POST" style="display:inline"
-                              onsubmit="return confirm('Hapus data <?= date('M Y', strtotime($p)) ?>?')">
+                              onsubmit="return confirm('Delete data for <?= date('M Y', strtotime($p)) ?>?')">
                             <input type="hidden" name="delete_periode" value="<?= $p ?>">
                             <input type="hidden" name="delete_section" value="<?= $view_section ?>">
-                            <button type="submit" class="btn-del">Hapus</button>
+                            <button type="submit" class="btn-del">Delete</button>
                         </form>
                     </td>
                 </tr>

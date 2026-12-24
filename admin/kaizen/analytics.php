@@ -19,7 +19,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['sync'])) {
           AND TRIM(section) NOT IN (SELECT section FROM kaizen_section_headcount)
         GROUP BY TRIM(section)
     ");
-    $alert = $ins > 0 ? "✓ $ins section baru ditambahkan (headcount default = jumlah peserta, silakan sesuaikan)." : '✓ Tidak ada section baru. Semua sudah terdaftar.';
+    $alert = $ins > 0 ? "✓ $ins new section(s) added (default headcount = number of participants, please adjust)." : '✓ No new sections. All are already registered.';
     $alert_type = 'success';
 }
 
@@ -29,7 +29,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_hc'])) {
     $u = $db->prepare("UPDATE kaizen_section_headcount SET total_karyawan = ? WHERE section = ?");
     $n = 0;
     foreach ($hc as $section => $val) { $u->execute([(int) $val, $section]); $n++; }
-    $alert = "✓ Headcount $n section disimpan."; $alert_type = 'success';
+    $alert = "✓ Headcount saved for $n sections."; $alert_type = 'success';
 }
 
 // ===== DATA TAMPILAN =====
@@ -42,7 +42,7 @@ foreach ($db->query("SELECT TRIM(section) s, COUNT(DISTINCT TRIM(purposed)) p FR
 }
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <title>Kaizen Analytics — Admin YWK</title>
@@ -85,36 +85,36 @@ foreach ($db->query("SELECT TRIM(section) s, COUNT(DISTINCT TRIM(purposed)) p FR
     <?php if ($alert): ?><div class="alert-<?= $alert_type ?>"><?= $alert ?></div><?php endif; ?>
 
     <div class="card">
-        <div class="card-title">ℹ️ Sumber Data Analytics</div>
+        <div class="card-title">ℹ️ Analytics Data Source</div>
         <div class="note">
-            Grafik Kaizen Analytics (Category Tendency, Awareness Ratio, Top Performance) diambil dari
-            <strong>kaizen-dashboard.yadin.com</strong>, termasuk jumlah karyawan per dept.
-            Untuk menambah/ubah data, input di website tersebut.<br>
-            <strong>Angka di halaman ini tidak lagi dipakai grafik.</strong> Daftar kaizen di dashboard tetap dari menu
+            The Kaizen Analytics charts (Category Tendency, Awareness Ratio, Top Performance) are taken from
+            <strong>kaizen-dashboard.yadin.com</strong>, including the number of employees per dept.
+            To add or change data, enter it on that website.<br>
+            <strong>The numbers on this page are no longer used by the charts.</strong> The kaizen list on the dashboard still comes from the menu
             <a href="index.php" style="color:#185FA5; font-weight:600;">Kaizen Sheet</a>.
         </div>
         <form method="POST">
             <input type="hidden" name="sync" value="1">
-            <button type="submit" class="btn-ghost">🔄 Sync section dari Kaizen Sheet</button>
+            <button type="submit" class="btn-ghost">🔄 Sync sections from Kaizen Sheet</button>
         </form>
     </div>
 
     <div class="card">
-        <div class="card-title">👥 Total Karyawan per Section (Awareness Ratio)</div>
-        <div class="note">Angka kecil abu-abu = jumlah peserta kaizen unik saat ini. Isi total karyawan sebenarnya tiap section.</div>
+        <div class="card-title">👥 Total Employees per Section (Awareness Ratio)</div>
+        <div class="note">Small grey number = current number of unique kaizen participants. Enter the actual total employees of each section.</div>
         <form method="POST">
             <input type="hidden" name="save_hc" value="1">
             <div class="hc-grid">
                 <?php foreach ($headcounts as $h): $sec = $h['section']; ?>
                 <div class="hc-row">
                     <span class="sec"><?= htmlspecialchars($sec) ?>
-                        <span class="ikut">· <?= $peserta[$sec] ?? 0 ?> peserta</span>
+                        <span class="ikut">· <?= $peserta[$sec] ?? 0 ?> participants</span>
                     </span>
                     <input type="number" min="0" name="hc[<?= htmlspecialchars($sec) ?>]" value="<?= (int)$h['total_karyawan'] ?>">
                 </div>
                 <?php endforeach; ?>
             </div>
-            <div style="margin-top:14px;"><button type="submit" class="btn">💾 Simpan Headcount</button></div>
+            <div style="margin-top:14px;"><button type="submit" class="btn">💾 Save Headcount</button></div>
         </form>
     </div>
 </div>

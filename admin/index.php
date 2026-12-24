@@ -13,7 +13,7 @@ try { $total_kaizen_sec = $db->query("SELECT COUNT(*) FROM kaizen_section_headco
 catch (Exception $e) { $total_kaizen_sec = 0; }
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <title>Admin — YWK Dashboard</title>
@@ -116,7 +116,7 @@ catch (Exception $e) { $total_kaizen_sec = 0; }
         </div>
     </div>
     <div class="topbar-right">
-        <a href="ganti_password.php" class="pwd-btn">🔑 Ganti Password</a>
+        <a href="ganti_password.php" class="pwd-btn">🔑 Change Password</a>
         <a href="logout.php" class="logout-btn">Logout</a>
     </div>
 </div>
@@ -128,15 +128,15 @@ catch (Exception $e) { $total_kaizen_sec = 0; }
             <div class="menu-icon">🖼️</div>
             <div>
                 <div class="menu-title">PPM Slides</div>
-                <div class="menu-sub">Upload & replace slide JPG untuk PPM Performance panel</div>
-                <div class="stat-badge"><?= $total_slides ?> slide aktif</div>
+                <div class="menu-sub">Upload & replace JPG slides for the PPM Performance panel</div>
+                <div class="stat-badge"><?= $total_slides ?> active slides</div>
             </div>
         </a>
         <a href="kpi/index.php" class="menu-card">
             <div class="menu-icon">📈</div>
             <div>
                 <div class="menu-title">KPI Data Input</div>
-                <div class="menu-sub">Input data OR, Safety, F-Cost, Quality per section per bulan</div>
+                <div class="menu-sub">Input OR, Safety, F-Cost, Quality data per section per month</div>
                 <div class="stat-badge">FY2026</div>
             </div>
         </a>
@@ -144,15 +144,15 @@ catch (Exception $e) { $total_kaizen_sec = 0; }
             <div class="menu-icon">🏆</div>
             <div>
                 <div class="menu-title">YWK Event</div>
-                <div class="menu-sub">Kelola data event, pemenang, dan foto-foto YWK</div>
-                <div class="stat-badge"><?= $total_event ?> materi</div>
+                <div class="menu-sub">Manage YWK events, winners, and photos</div>
+                <div class="stat-badge"><?= $total_event ?> materials</div>
             </div>
         </a>
         <a href="kaizen/index.php" class="menu-card">
             <div class="menu-icon">💡</div>
             <div>
                 <div class="menu-title">Kaizen Sheet</div>
-                <div class="menu-sub">Upload data kaizen via Excel & kelola kaizen sheet</div>
+                <div class="menu-sub">Upload kaizen data via Excel & manage the kaizen sheet</div>
                 <div class="stat-badge"><?= $total_kaizen ?> kaizen</div>
             </div>
         </a>
@@ -160,29 +160,29 @@ catch (Exception $e) { $total_kaizen_sec = 0; }
             <div class="menu-icon">📊</div>
             <div>
                 <div class="menu-title">Kaizen Analytics</div>
-                <div class="menu-sub">Info sumber data grafik (kaizen-dashboard.yadin.com)</div>
-                <div class="stat-badge"><?= $total_kaizen_sec ?> section</div>
+                <div class="menu-sub">Chart data source info (kaizen-dashboard.yadin.com)</div>
+                <div class="stat-badge"><?= $total_kaizen_sec ?> sections</div>
             </div>
         </a>
     </div>
 
     <div class="info-card">
-        <div class="info-title">Info Sistem</div>
+        <div class="info-title">System Info</div>
         <div class="info-row">
             <span>PPM Slides folder</span>
             <span class="info-val">/assets/ppm-slides/</span>
         </div>
         <div class="info-row">
-            <span>Event foto folder</span>
+            <span>Event photo folder</span>
             <span class="info-val">/assets/img/</span>
         </div>
         <div class="info-row">
             <span>Total PPM Slides</span>
-            <span class="info-val"><?= $total_slides ?> slide</span>
+            <span class="info-val"><?= $total_slides ?> slides</span>
         </div>
         <div class="info-row">
             <span>Total Event Data</span>
-            <span class="info-val"><?= $total_event ?> materi</span>
+            <span class="info-val"><?= $total_event ?> materials</span>
         </div>
         <div class="info-row">
             <span>Total Kaizen</span>
@@ -192,7 +192,7 @@ catch (Exception $e) { $total_kaizen_sec = 0; }
             <span>Dashboard URL</span>
             <span class="info-val">
                 <a href="/index.php" style="color:#D0021B;" target="_blank">
-                    Buka Dashboard →
+                    Open Dashboard →
                 </a>
             </span>
         </div>

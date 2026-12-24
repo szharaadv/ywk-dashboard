@@ -14,13 +14,13 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 $mode = $_POST['mode'] ?? 'append';
 
 if (!isset($_FILES['excel']) || $_FILES['excel']['error'] !== UPLOAD_ERR_OK) {
-    echo json_encode(['success' => false, 'message' => 'File tidak valid atau tidak diupload']);
+    echo json_encode(['success' => false, 'message' => 'The file is invalid or was not uploaded']);
     exit;
 }
 
 $ext = strtolower(pathinfo($_FILES['excel']['name'], PATHINFO_EXTENSION));
 if ($ext !== 'csv') {
-    echo json_encode(['success' => false, 'message' => 'Format file harus CSV. Simpan Excel sebagai CSV dulu.']);
+    echo json_encode(['success' => false, 'message' => 'The file must be a CSV. Please save the Excel file as CSV first.']);
     exit;
 }
 
@@ -29,7 +29,7 @@ $rows   = [];
 $handle = fopen($_FILES['excel']['tmp_name'], 'r');
 
 if (!$handle) {
-    echo json_encode(['success' => false, 'message' => 'Gagal membaca file']);
+    echo json_encode(['success' => false, 'message' => 'Failed to read the file']);
     exit;
 }
 
@@ -54,7 +54,7 @@ while (($data = fgetcsv($handle, 1000, $delimiter)) !== false) {
 fclose($handle);
 
 if (empty($rows)) {
-    echo json_encode(['success' => false, 'message' => 'Tidak ada data valid. Pastikan format CSV benar dan ada data di bawah header.']);
+    echo json_encode(['success' => false, 'message' => 'No valid data. Make sure the CSV format is correct and there is data below the header.']);
     exit;
 }
 
@@ -117,7 +117,7 @@ foreach ($rows as $i => $row) {
         $stmt->execute([$judul, $category, $section, $purposed, $no_ip, $score, $status]);
         $inserted++;
     } catch (Exception $e) {
-        $errors[] = "Baris " . ($i + 2) . ": " . $e->getMessage();
+        $errors[] = "Row " . ($i + 2) . ": " . $e->getMessage();
     }
 }
 
@@ -125,6 +125,6 @@ echo json_encode([
     'success'  => true,
     'inserted' => $inserted,
     'errors'   => $errors,
-    'message'  => "$inserted data kaizen berhasil disimpan"
-        . ($mode === 'replace' ? ' (data lama dihapus)' : ' (ditambahkan)')
+    'message'  => "$inserted kaizen records saved"
+        . ($mode === 'replace' ? ' (existing data deleted)' : ' (added)')
 ]);

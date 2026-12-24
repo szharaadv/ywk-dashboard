@@ -15,7 +15,7 @@ try {
 }
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <title>KPI Input — Admin YWK</title>
@@ -79,15 +79,15 @@ try {
             <div class="menu-icon">📊</div>
             <div>
                 <div class="menu-title">Operation Ratio</div>
-                <div class="menu-sub">Input data OR per section per bulan</div>
-                <div class="stat-badge"><?= $total_or ?> data FY2026</div>
+                <div class="menu-sub">Input OR data per section per month</div>
+                <div class="stat-badge"><?= $total_or ?> records FY2026</div>
             </div>
         </a>
         <a href="safety.php" class="menu-card">
             <div class="menu-icon">🛡️</div>
             <div>
                 <div class="menu-title">Safety</div>
-                <div class="menu-sub">Input data safety per section per bulan</div>
+                <div class="menu-sub">Input safety data per section per month</div>
                 <div class="stat-badge">Input Safety</div>
             </div>
         </a>
@@ -96,7 +96,7 @@ try {
             <div class="menu-icon">💰</div>
             <div>
                 <div class="menu-title">Failure Cost</div>
-                <div class="menu-sub">Input data F-Cost per section per bulan</div>
+                <div class="menu-sub">Input F-Cost data per section per month</div>
                 <div class="stat-badge">Input F-Cost</div>
             </div>
         </a>
@@ -106,7 +106,7 @@ try {
             <div class="menu-icon">🔍</div>
             <div>
                 <div class="menu-title">Quality</div>
-                <div class="menu-sub">Input data Quality per section per bulan</div>
+                <div class="menu-sub">Input Quality data per section per month</div>
                 <div class="stat-badge">Input Quality</div>
             </div>
         </a>
@@ -116,8 +116,8 @@ try {
             <div class="menu-icon">📦</div>
             <div>
                 <div class="menu-title">ITO — Inventory Turn Over</div>
-                <div class="menu-sub">Input ITO Days &amp; Inventory Amount per bulan</div>
-                <div class="stat-badge"><?= $total_ito ?> data</div>
+                <div class="menu-sub">Input ITO Days &amp; Inventory Amount per month</div>
+                <div class="stat-badge"><?= $total_ito ?> records</div>
             </div>
         </a>
     </div>
@@ -125,7 +125,7 @@ try {
     <div class="info-card">
         <div class="info-title">Info</div>
         <div class="info-row">
-            <span>Format Periode</span>
+            <span>Period Format</span>
             <span class="info-val">FY2026 = Apr 2026 – Mar 2027</span>
         </div>
         <div class="info-row">
@@ -136,7 +136,7 @@ try {
             <span>Dashboard URL</span>
             <span class="info-val">
                 <a href="/index.php" style="color:#D0021B;" target="_blank">
-                    Buka Dashboard →
+                    Open Dashboard →
                 </a>
             </span>
         </div>

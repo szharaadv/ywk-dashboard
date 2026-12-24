@@ -2,6 +2,7 @@
 header('Content-Type: application/json');
 header('Access-Control-Allow-Origin: *');
 require_once '../config/db.php';
+require_once '../config/event_rank.php';
 
 $db = getDB();
 
@@ -24,7 +25,8 @@ $stmt = $db->prepare("
     ORDER BY tahun DESC, peringkat ASC
 ");
 $stmt->execute($params);
-$list = $stmt->fetchAll();
+$ranks = getEventRanks($db);
+$list  = withRankLabel($stmt->fetchAll(), $ranks);
 
 // Available years
 $stmt2 = $db->query("
@@ -74,6 +76,7 @@ $winner = $stmt4->fetch();
 
 echo json_encode([
     'list'          => $list,
+    'ranks'         => array_map(fn($v, $l) => ['value' => $v, 'label' => $l], array_keys($ranks), $ranks),
     'years'         => $years,
     'total_materi'  => (int) ($summary['total_materi'] ?? 0),
     'total_dept'    => (int) ($summary['total_dept']   ?? 0),

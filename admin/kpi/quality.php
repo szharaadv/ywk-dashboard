@@ -96,22 +96,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save'])) {
             
         } catch (PDOException $e) {
             $failed++;
-            $error_msg = "Periode $periode: " . $e->getMessage();
+            $error_msg = "Period $periode: " . $e->getMessage();
             error_log("    ✗ PDOException: $error_msg");
             $error_details[] = $error_msg;
         } catch (Exception $e) {
             $failed++;
-            $error_msg = "Periode $periode: " . $e->getMessage();
+            $error_msg = "Period $periode: " . $e->getMessage();
             error_log("    ✗ Exception: $error_msg");
             $error_details[] = $error_msg;
         }
     }
 
     if ($failed > 0) {
-        $alert = "⚠️ $saved data berhasil, $failed data gagal";
+        $alert = "⚠️ $saved records saved, $failed failed";
         $alert_type = 'danger';
     } else {
-        $alert = "✓ $saved data berhasil disimpan untuk $section - " . strtoupper($fy);
+        $alert = "✓ $saved records saved for $section - " . strtoupper($fy);
         $alert_type = 'success';
     }
     
@@ -131,7 +131,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_periode'])) {
         $db->prepare("DELETE FROM kpi_quality WHERE periode = ? AND section = ?")
            ->execute([$periode, $section]);
         error_log("✓ Deleted periode=$periode, section=$section");
-        $alert      = '✓ Data berhasil dihapus.';
+        $alert      = '✓ Record deleted.';
         $alert_type = 'success';
     } catch (Exception $e) {
         error_log("❌ DELETE ERROR: " . $e->getMessage());
@@ -169,7 +169,7 @@ foreach ($periodes_view as $p) {
 $pct_filled = round($filled / 12 * 100);
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <title>Quality KPI Input — Admin YWK</title>
@@ -283,7 +283,7 @@ $pct_filled = round($filled / 12 * 100);
 <div class="topbar">
     <div class="topbar-left">
         <a href="index.php" class="back-btn">← Back</a>
-        <div class="topbar-title">Input Quality KPI</div>
+        <div class="topbar-title">Quality KPI Input</div>
     </div>
     <div style="font-size:12px; color:rgba(255,255,255,0.7);">
         Section: <?= $view_section ?> · <?= strtoupper($view_fy) ?>
@@ -297,7 +297,7 @@ $pct_filled = round($filled / 12 * 100);
     <?php endif; ?>
 
     <div class="card">
-        <div class="card-title">Input Data Quality</div>
+        <div class="card-title">Quality Data Input</div>
 
         <!-- FY Tabs -->
         <div class="fy-tabs">
@@ -320,7 +320,7 @@ $pct_filled = round($filled / 12 * 100);
         </div>
 
         <div class="unit-note">
-            💡 Masukkan <strong>Reject In-house (PPM)</strong>, <strong>Target (PPM)</strong>, <strong>Customer Claim</strong>, dan <strong>Claim Target (PPM)</strong>.
+            💡 Enter <strong>Reject In-house (PPM)</strong>, <strong>Target (PPM)</strong>, <strong>Customer Claim</strong>, and <strong>Claim Target (PPM)</strong>.
         </div>
 
         <form method="POST">
@@ -387,7 +387,7 @@ $pct_filled = round($filled / 12 * 100);
 
             <div style="margin-top:12px;">
                 <div class="progress-label">
-                    Progress pengisian: <?= $filled ?>/12 bulan (<?= $pct_filled ?>%)
+                    Completed: <?= $filled ?>/12 months (<?= $pct_filled ?>%)
                 </div>
                 <div class="progress-bar-wrap">
                     <div class="progress-bar-fill" style="width:<?= $pct_filled ?>%;"></div>
@@ -395,7 +395,7 @@ $pct_filled = round($filled / 12 * 100);
             </div>
 
             <div>
-                <button type="submit" class="btn-save">💾 Simpan Data</button>
+                <button type="submit" class="btn-save">💾 Save Data</button>
                 <a href="quality.php?fy=<?= $view_fy ?>&section=<?= $view_section ?>"
                    class="btn-cancel">Reset</a>
             </div>
@@ -405,19 +405,19 @@ $pct_filled = round($filled / 12 * 100);
     <!-- Existing Data -->
     <div class="card">
         <div class="card-title">
-            Data Tersimpan — <?= $view_section ?> · <?= strtoupper($view_fy) ?>
-            (<?= count($existing) ?> dari 12 bulan)
+            Saved Data — <?= $view_section ?> · <?= strtoupper($view_fy) ?>
+            (<?= count($existing) ?> of 12 months)
         </div>
 
         <?php if (empty($existing)): ?>
             <div style="text-align:center; color:#9ca3af; padding:2rem; font-size:13px;">
-                📭 Belum ada data untuk <?= $view_section ?> - <?= strtoupper($view_fy) ?>
+                📭 No data yet for <?= $view_section ?> - <?= strtoupper($view_fy) ?>
             </div>
         <?php else: ?>
         <table class="data-table">
             <thead>
                 <tr>
-                    <th>Periode</th>
+                    <th>Period</th>
                     <th>Section</th>
                     <th>Reject In-house</th>
                     <th>Target</th>
@@ -437,10 +437,10 @@ $pct_filled = round($filled / 12 * 100);
                     <td><?= $row['claim_target'] !== null ? $row['claim_target'] : '—' ?></td>
                     <td>
                         <form method="POST" style="display:inline"
-                              onsubmit="return confirm('Hapus data <?= date('M Y', strtotime($p)) ?>?')">
+                              onsubmit="return confirm('Delete data for <?= date('M Y', strtotime($p)) ?>?')">
                             <input type="hidden" name="delete_periode" value="<?= $p ?>">
                             <input type="hidden" name="delete_section" value="<?= $view_section ?>">
-                            <button type="submit" class="btn-del">Hapus</button>
+                            <button type="submit" class="btn-del">Delete</button>
                         </form>
                     </td>
                 </tr>

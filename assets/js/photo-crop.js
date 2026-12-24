@@ -21,14 +21,14 @@ function setupPhotoCrop({ input, preview, button, existing }) {
     const overlay = document.createElement('div');
     overlay.className = 'pc-overlay';
     overlay.innerHTML = `
-        <div class="pc-box" role="dialog" aria-modal="true" aria-label="Atur Foto">
-            <div class="pc-title">Atur Foto</div>
-            <div class="pc-hint">Geser foto dan atur zoom. Yang terlihat di kotak ini yang akan tampil di dashboard.</div>
+        <div class="pc-box" role="dialog" aria-modal="true" aria-label="Adjust Photo">
+            <div class="pc-title">Adjust Photo</div>
+            <div class="pc-hint">Drag the photo and set the zoom. What you see in this box is what the dashboard will show.</div>
             <div class="pc-frame"></div>
             <label class="pc-zoom">Zoom <input type="range" min="1" max="${MAX_ZOOM}" step="0.01" value="1"></label>
             <div class="pc-actions">
-                <button type="button" class="pc-cancel">Batal</button>
-                <button type="button" class="pc-ok">Pakai Foto Ini</button>
+                <button type="button" class="pc-cancel">Cancel</button>
+                <button type="button" class="pc-ok">Use This Photo</button>
             </div>
         </div>`;
     document.body.appendChild(overlay);
@@ -85,7 +85,7 @@ function setupPhotoCrop({ input, preview, button, existing }) {
         image.alt = '';
         image.draggable = false;
         image.onload  = () => open(image);
-        image.onerror = () => { setFile(accepted?.file); alert('Foto tidak bisa dibuka. Gunakan file JPG atau PNG.'); };
+        image.onerror = () => { setFile(accepted?.file); alert('This photo cannot be opened. Please use a JPG or PNG file.'); };
         image.src = src;
     }
 
@@ -131,7 +131,7 @@ function setupPhotoCrop({ input, preview, button, existing }) {
         ctx.imageSmoothingQuality = 'high';
         ctx.drawImage(img, cx - v.w / 2, cy - v.h / 2, v.w, v.h, 0, 0, OUT_W, OUT_H);
         canvas.toBlob(blob => {
-            if (!blob) { alert('Foto gagal diproses. Coba foto lain.'); return; }
+            if (!blob) { alert('Failed to process the photo. Please try another one.'); return; }
             const file = new File([blob], 'event.jpg', { type: 'image/jpeg' });
             accepted = { img, zoom, cx, cy, file };
             setFile(file);

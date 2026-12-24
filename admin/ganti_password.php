@@ -12,11 +12,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $password_konfirmasi = trim($_POST['password_konfirmasi'] ?? '');
 
     if (empty($password_lama) || empty($password_baru) || empty($password_konfirmasi)) {
-        $error = 'Semua field harus diisi.';
+        $error = 'All fields are required.';
     } elseif (strlen($password_baru) < 6) {
-        $error = 'Password baru minimal 6 karakter.';
+        $error = 'The new password must be at least 6 characters.';
     } elseif ($password_baru !== $password_konfirmasi) {
-        $error = 'Password baru dan konfirmasi tidak cocok.';
+        $error = 'The new password and confirmation do not match.';
     } else {
         $db   = getAdminDB();
         $stmt = $db->prepare("SELECT * FROM admin_users WHERE id = ? LIMIT 1");
@@ -24,21 +24,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $user = $stmt->fetch();
 
         if (!$user || !password_verify($password_lama, $user['password'])) {
-            $error = 'Password lama salah.';
+            $error = 'The current password is incorrect.';
         } else {
             $hash  = password_hash($password_baru, PASSWORD_BCRYPT);
             $stmt2 = $db->prepare("UPDATE admin_users SET password = ? WHERE id = ?");
             $stmt2->execute([$hash, $user['id']]);
-            $success = 'Password berhasil diganti!';
+            $success = 'Password changed successfully!';
         }
     }
 }
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Ganti Password — YWK Admin</title>
+    <title>Change Password — YWK Admin</title>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body { font-family: 'Segoe UI', sans-serif; background: #f0f2f5; }
@@ -108,17 +108,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 <div class="topbar">
     <div>
-        <div class="topbar-title">Ganti Password</div>
+        <div class="topbar-title">Change Password</div>
         <div class="topbar-sub">
             Logged in as: <?= htmlspecialchars($_SESSION[ADMIN_SESSION_KEY]['name']) ?>
         </div>
     </div>
-    <a href="index.php" class="back-btn">← Kembali</a>
+    <a href="index.php" class="back-btn">← Back</a>
 </div>
 
 <div class="content">
     <div class="box">
-        <div class="box-title">🔑 Ganti Password Admin</div>
+        <div class="box-title">🔑 Change Admin Password</div>
 
         <?php if ($error): ?>
             <div class="alert-error"><?= htmlspecialchars($error) ?></div>
@@ -129,19 +129,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <?php endif; ?>
 
         <form method="POST">
-            <label class="form-label">Password Lama</label>
+            <label class="form-label">Current Password</label>
             <input type="password" name="password_lama"
                    class="form-control" placeholder="••••••••" required>
 
-            <label class="form-label">Password Baru</label>
+            <label class="form-label">New Password</label>
             <input type="password" name="password_baru"
-                   class="form-control" placeholder="Min. 6 karakter" required>
+                   class="form-control" placeholder="Min. 6 characters" required>
 
-            <label class="form-label">Konfirmasi Password Baru</label>
+            <label class="form-label">Confirm New Password</label>
             <input type="password" name="password_konfirmasi"
-                   class="form-control" placeholder="Ulangi password baru" required>
+                   class="form-control" placeholder="Repeat the new password" required>
 
-            <button type="submit" class="btn">Ganti Password</button>
+            <button type="submit" class="btn">Change Password</button>
         </form>
     </div>
 </div>

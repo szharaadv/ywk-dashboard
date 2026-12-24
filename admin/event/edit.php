@@ -4,9 +4,11 @@ require_once '../config.php';
 requireAdminLogin();
 require_once __DIR__ . '/../../config/db.php';
 require_once __DIR__ . '/../../config/event_type.php';
+require_once __DIR__ . '/../../config/event_rank.php';
 
 $db    = getDB();
 ensureEventTypeTable($db);
+$ranks = getEventRanks($db);
 $error = '';
 $id    = (int)($_GET['id'] ?? 0);
 
@@ -26,21 +28,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $judul       = trim(  $_POST['judul_materi'] ?? '');
     $peserta     = trim(  $_POST['peserta']      ?? '');
     $departemen  = trim(  $_POST['departemen']   ?? '');
-    $peringkat   = trim(  $_POST['peringkat']    ?? '');
+    [$peringkat, $rank_baru] = readEventRank($ranks, $_POST);
     $deskripsi   = trim(  $_POST['deskripsi']    ?? '');
     $foto_name   = $ev['foto']; // default foto lama
 
-    if (!$judul)   $error = 'Judul materi wajib diisi.';
-    if (!$peserta) $error = 'Nama peserta wajib diisi.';
+    if (!$judul)   $error = 'Material title is required.';
+    if (!$peserta) $error = 'Participant name is required.';
+    if ($rank_baru === null && !isset($ranks[$peringkat]) && ($peringkat === null || $peringkat !== (int) $ev['peringkat'])) $error = 'Please select a rank.';
 
     // Upload foto baru kalau ada
     if (!$error && isset($_FILES['foto']) && $_FILES['foto']['error'] === UPLOAD_ERR_OK) {
         $ext     = strtolower(pathinfo($_FILES['foto']['name'], PATHINFO_EXTENSION));
         $allowed = ['jpg', 'jpeg', 'png'];
         if (!in_array($ext, $allowed)) {
-            $error = 'Format foto harus JPG atau PNG.';
+            $error = 'Photo must be a JPG or PNG file.';
         } elseif ($_FILES['foto']['size'] > 5 * 1024 * 1024) {
-            $error = 'Ukuran foto maksimal 5MB.';
+            $error = 'Photo must be 5MB or smaller.';
         } else {
             $new_foto = 'event_' . date('Ymd') . '_' . rand(1000,9999) . '.' . $ext;
             $dest     = __DIR__ . '/../../assets/img/' . $new_foto;
@@ -52,9 +55,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
                 $foto_name = $new_foto;
             } else {
-                $error = 'Gagal menyimpan foto.';
+                $error = 'Failed to save the photo.';
             }
         }
+    }
+
+    if (!$error && $rank_baru !== null) {
+        try { $peringkat = saveNewEventRank($db, $rank_baru); }
+        catch (Exception $e) { $error = 'Failed to save the new rank: ' . $e->getMessage(); }
     }
 
     if (!$error) {
@@ -66,13 +74,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         ");
         $stmt->execute([$tahun, $jenis_event, $judul, $peserta,
                         $departemen, $peringkat, $foto_name, $deskripsi, $id]);
+        pruneEventRanks($db);
         header('Location: index.php?updated=1');
         exit;
     }
 }
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <title>Edit Event — Admin YWK</title>
@@ -165,19 +174,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         <option value="<?= htmlspecialchars($t['kode']) ?>" <?= $sel ? 'selected' : '' ?>><?= htmlspecialchars($t['label']) ?></option>
                         <?php endforeach; ?>
                         <?php if (!$cur_found && $ev['jenis_event']): ?>
-                        <option value="<?= htmlspecialchars($ev['jenis_event']) ?>" selected><?= htmlspecialchars($ev['jenis_event']) ?> (lama)</option>
+                        <option value="<?= htmlspecialchars($ev['jenis_event']) ?>" selected><?= htmlspecialchars($ev['jenis_event']) ?> (old)</option>
                         <?php endif; ?>
                     </select>
                 </div>
             </div>
-            <div class="grid-2">
-                <div>
-                    <label class="form-label">Rank <span class="required">*</span></label>
-                    <input type="text" name="peringkat" class="form-control"
-                           value="<?= htmlspecialchars($ev['peringkat']) ?>" required>
-                </div>
-                <div></div>
-            </div>
+            <?= eventRankField($ranks, $ev['peringkat'] === null ? null : (int) $ev['peringkat']) ?>
+
             <label class="form-label">Material Title <span class="required">*</span></label>
             <input type="text" name="judul_materi" class="form-control"
                    value="<?= htmlspecialchars($ev['judul_materi'] ?? '') ?>" required>
@@ -199,24 +202,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <div class="section-title">Photo</div>
             <?php if ($ev['foto']): ?>
                 <div style="margin-bottom:10px;">
-                    <div style="font-size:11px;color:#6b7280;margin-bottom:6px;">Foto saat ini:</div>
+                    <div style="font-size:11px;color:#6b7280;margin-bottom:6px;">Current photo:</div>
                     <img src="../../assets/img/<?= htmlspecialchars($ev['foto']) ?>"
                          class="preview-img" id="fotoPreview">
                 </div>
             <?php else: ?>
                 <img id="fotoPreview" class="preview-img" style="display:none;">
             <?php endif; ?>
-            <button type="button" id="fotoAtur" class="btn-cancel" style="display:none; cursor:pointer; margin-bottom:14px;">✂ Atur Posisi Foto</button>
+            <button type="button" id="fotoAtur" class="btn-cancel" style="display:none; cursor:pointer; margin-bottom:14px;">✂ Adjust Photo</button>
             <div class="upload-zone" onclick="document.getElementById('fotoInput').click()">
                 <div style="font-size:28px;margin-bottom:6px;">📷</div>
-                <div style="font-size:13px;font-weight:600;color:#374151;">Ganti Foto (opsional)</div>
-                <div style="font-size:11px;color:#6b7280;margin-top:4px;">JPG, PNG — bisa digeser &amp; di-zoom setelah dipilih</div>
+                <div style="font-size:13px;font-weight:600;color:#374151;">Change Photo (optional)</div>
+                <div style="font-size:11px;color:#6b7280;margin-top:4px;">JPG, PNG — you can move &amp; zoom it after selecting</div>
                 <input type="file" id="fotoInput" name="foto"
                        accept=".jpg,.jpeg,.png" style="display:none">
             </div>
             <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:8px;">
-                <a href="index.php" class="btn-cancel">Batal</a>
-                <button type="submit" class="btn">Simpan Perubahan</button>
+                <a href="index.php" class="btn-cancel">Cancel</a>
+                <button type="submit" class="btn">Save Changes</button>
             </div>
         </form>
     </div>

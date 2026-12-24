@@ -37,7 +37,7 @@ SKIP_UPLOAD:
     foreach ($fileList as $idx => $file) {
         $ext = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
         if (!in_array($ext, ['jpg', 'jpeg', 'png'])) {
-            $errors[] = $file['name'] . ' — bukan JPG/PNG';
+            $errors[] = $file['name'] . ' — not a JPG/PNG';
             continue;
         }
         $newName = sprintf('slide-%02d.jpg', $idx + 1);
@@ -45,12 +45,12 @@ SKIP_UPLOAD:
         if (move_uploaded_file($file['tmp'], $dest)) {
             $uploaded++;
         } else {
-            $errors[] = $file['name'] . ' — gagal disimpan';
+            $errors[] = $file['name'] . ' — failed to save';
         }
     }
 
     if ($uploaded > 0) {
-        $uploadMsg = "$uploaded slide berhasil diupload. Slide lama sudah dihapus.";
+        $uploadMsg = "$uploaded slides uploaded. The old slides have been deleted.";
     }
     if ($errors) {
         $uploadErr = implode('<br>', $errors);
@@ -62,7 +62,7 @@ natsort($currentSlides);
 $currentSlides = array_values($currentSlides);
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <title>PPM Slides — Admin YWK</title>
@@ -167,7 +167,7 @@ $currentSlides = array_values($currentSlides);
         <div class="topbar-title">PPM Slides Management</div>
     </div>
     <span style="font-size:12px; color:rgba(255,255,255,0.7);">
-        <?= count($currentSlides) ?> slide aktif
+        <?= count($currentSlides) ?> active slides
     </span>
 </div>
 
@@ -189,20 +189,20 @@ if (count($_FILES['slides']['name']) > $MAX_SLIDES) {
 
     <!-- Upload Form -->
     <div class="card">
-        <div class="card-title">Upload Slide Baru</div>
+        <div class="card-title">Upload New Slides</div>
         <div class="alert-warn">
-            ⚠ Upload baru akan <strong>menghapus semua slide lama</strong>
-            dan menggantinya dengan file yang diupload.
-            File diurutkan otomatis berdasarkan nama file
-            (contoh: slide-01.jpg, slide-02.jpg, ...).
+            ⚠ A new upload will <strong>delete all existing slides</strong>
+            and replace them with the uploaded files.
+            Files are sorted automatically by file name
+            (e.g. slide-01.jpg, slide-02.jpg, ...).
         </div>
         <form method="POST" enctype="multipart/form-data" id="uploadForm">
             <div class="upload-zone" id="dropZone"
                  onclick="document.getElementById('slideFiles').click()">
                 <div class="upload-icon">🖼️</div>
-                <div class="upload-title">Klik atau drag & drop file JPG di sini</div>
+                <div class="upload-title">Click or drag & drop JPG files here</div>
                 <div class="upload-sub">
-                    Upload semua slide sekaligus — JPG, PNG — urutan sesuai nama file
+                    Upload all slides at once — JPG, PNG — ordered by file name
                 </div>
                 <input type="file" id="slideFiles" name="slides[]"
                        multiple accept=".jpg,.jpeg,.png"
@@ -215,7 +215,7 @@ if (count($_FILES['slides']['name']) > $MAX_SLIDES) {
 
             <div style="display:flex; gap:8px; margin-top:12px;">
                 <button type="submit" class="btn" id="uploadBtn" disabled>
-                    ↑ Upload & Replace Semua Slide
+                    ↑ Upload & Replace All Slides
                 </button>
                 <button type="button" class="btn-outline" onclick="resetForm()">
                     Reset
@@ -227,11 +227,11 @@ if (count($_FILES['slides']['name']) > $MAX_SLIDES) {
     <!-- Current Slides -->
     <div class="card">
         <div class="card-title">
-            Slide Aktif Saat Ini — <?= count($currentSlides) ?> slide
+            Current Active Slides — <?= count($currentSlides) ?>
         </div>
         <?php if (empty($currentSlides)): ?>
             <div class="empty-state">
-                📭 Belum ada slide. Upload slide baru di atas.
+                📭 No slides yet. Upload new slides above.
             </div>
         <?php else: ?>
             <div class="slide-grid">
@@ -253,7 +253,7 @@ if (count($_FILES['slides']['name']) > $MAX_SLIDES) {
 function handleFiles(files) {
     const count = files.length;
     document.getElementById('fileCount').textContent =
-        count + ' file dipilih';
+        count + ' file(s) selected';
     document.getElementById('uploadBtn').disabled = count === 0;
 
     const listEl = document.getElementById('fileList');

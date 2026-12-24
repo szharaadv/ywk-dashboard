@@ -33,6 +33,7 @@ $page_title = 'YWK EVENT';
         .winner-card.rank-1 { border-top: 3px solid #D0021B; }
         .winner-card.rank-2 { border-top: 3px solid #888; }
         .winner-card.rank-3 { border-top: 3px solid #3B6D11; }
+        .winner-card.rank-h { border-top: 3px solid #185FA5; }
 
         /* 16:9, sama dengan hasil pengatur foto di admin (assets/js/photo-crop.js) */
         .winner-photo {
@@ -53,32 +54,23 @@ $page_title = 'YWK EVENT';
             display: flex; flex-direction: column; gap: 3px;
         }
 
+        /* Label peringkat di pojok foto, senada dengan kartu di dashboard */
         .winner-badge {
-            font-size: 11px; font-weight: 700;
-            padding: 4px 10px; border-radius: 20px;
-            display: inline-block; width: fit-content;
-            margin-bottom: 6px; text-transform: uppercase;
-            letter-spacing: 0.5px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            position: absolute; top: 8px; right: 8px; max-width: calc(100% - 16px);
+            font-size: 11px; font-weight: 700; line-height: 1.3;
+            padding: 4px 11px; border-radius: 20px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.25);
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
-        .winner-badge.rank-1 { background:#D0021B; color:#fff; box-shadow:0 4px 8px rgba(208,2,27,0.3); font-size:12px; }
-        .winner-badge.rank-2 { background:#4b5563; color:#fff; }
+        .winner-badge.rank-1 { background:#D0021B; color:#fff; }
+        .winner-badge.rank-2 { background:#374151; color:#fff; }
         .winner-badge.rank-3 { background:#3B6D11; color:#fff; }
-        .winner-badge.rank-n { background:#e5e7eb; color:#6b7280; }
+        .winner-badge.rank-h { background:#185FA5; color:#fff; }
+        .winner-badge.rank-n { background:rgba(255,255,255,0.92); color:#4b5563; }
 
         .winner-title  { font-size:12px; font-weight:700; color:#1a1a1a; line-height:1.3; }
         .winner-meta   { font-size:11px; color:#6b7280; margin-top:2px; }
         .winner-dept   { font-size:11px; color:#D0021B; margin-top:1px; }
-
-        .ranking-ribbon {
-            position: absolute; top: 8px; right: 8px;
-            width: 50px; height: 50px;
-            display: flex; align-items: center; justify-content: center;
-            border-radius: 50%; font-weight: 700; font-size: 20px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.15); z-index: 10;
-        }
-        .ranking-ribbon.rank-1 { background:#D0021B; color:#fff; }
-        .ranking-ribbon.rank-2 { background:#4b5563; color:#fff; }
-        .ranking-ribbon.rank-3 { background:#3B6D11; color:#fff; }
 
         /* ===== PARTICIPANT CARD ===== */
         .participant-card {
@@ -155,9 +147,6 @@ $page_title = 'YWK EVENT';
                 <select id="f-rank" onchange="filterByRank()"
                     style="font-size:12px;border:1px solid #e5e7eb;border-radius:6px;padding:5px 10px;cursor:pointer;">
                     <option value="">All Rankings</option>
-                    <option value="1">🥇 1st Winner</option>
-                    <option value="2">🥈 2nd Winner</option>
-                    <option value="3">🥉 3rd Winner</option>
                 </select>
 
                 <span id="ev-count" style="font-size:11px;color:#6b7280;margin-left:auto;"></span>
@@ -247,12 +236,15 @@ function applyEventFilter() {
 const CURRENT_TAHUN = '<?= $tahun ?>';
 const API_QS = CURRENT_TAHUN ? '?tahun=' + CURRENT_TAHUN : '';
 
-function getRankInfo(rank) {
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const RANK_MEDAL = { 1:'🥇', 2:'🥈', 3:'🥉' };
+
+// Label dari tabel ywk_event_rank; 99 / tidak dikenal = peserta
+function getRankInfo(rank, label) {
     const r = parseInt(rank);
-    if (r === 1) return { text:'🥇 1st Winner', cls:'rank-1', badgeCls:'rank-1' };
-    if (r === 2) return { text:'🥈 2nd Winner', cls:'rank-2', badgeCls:'rank-2' };
-    if (r === 3) return { text:'🥉 3rd Winner', cls:'rank-3', badgeCls:'rank-3' };
-    return { text:'Participant', cls:'', badgeCls:'rank-n' };
+    if (!(r > 0) || r >= 99 || (r > 3 && label === 'Participant')) return { text:esc(label ?? 'Participant'), cls:'', badgeCls:'rank-n' };
+    const cls = r <= 3 ? 'rank-' + r : 'rank-h';
+    return { text:`${RANK_MEDAL[r] ?? '🎖'} ${esc(label)}`, cls, badgeCls:cls };
 }
 
 fetch('../api/event_data.php' + API_QS)
@@ -299,6 +291,10 @@ fetch('../api/event_data.php' + API_QS)
             sel.appendChild(opt);
         });
 
+        // Rank dropdown
+        const rankSel = document.getElementById('f-rank');
+        d.ranks.forEach(k => rankSel.add(new Option((RANK_MEDAL[k.value] ? RANK_MEDAL[k.value] + ' ' : '') + k.label, k.value)));
+
         // Summary
         document.getElementById('ev-total-materi').textContent = d.total_materi ?? '—';
         document.getElementById('ev-total-dept').textContent   = d.total_dept   ?? '—';
@@ -313,17 +309,14 @@ fetch('../api/event_data.php' + API_QS)
         document.getElementById('ev-gallery-counter').textContent = d.list.length + ' materials';
 
         function buildWinnerCard(ev) {
-            const { text, cls, badgeCls } = getRankInfo(ev.peringkat);
-            const rankIcon = ev.peringkat==1?'🥇':ev.peringkat==2?'🥈':ev.peringkat==3?'🥉':'';
+            const { text, cls, badgeCls } = getRankInfo(ev.peringkat, ev.peringkat_label);
             const src      = '../assets/img/' + encodeURIComponent(ev.foto ?? '');
             const imgHtml  = `<div class="winner-photo">${ev.foto
                 ? `<img src="${src}" alt="" onerror="this.outerHTML='<div class=&quot;winner-card-no-img&quot;>📷</div>'">`
-                : '<div class="winner-card-no-img">📷</div>'}</div>`;
+                : '<div class="winner-card-no-img">📷</div>'}<span class="winner-badge ${badgeCls}">${text}</span></div>`;
             return `<div class="winner-card ${cls}" data-rank="${ev.peringkat}" data-section="${ev.departemen??''}">
-                ${rankIcon?`<div class="ranking-ribbon rank-${ev.peringkat}">${rankIcon}</div>`:''}
                 ${imgHtml}
                 <div class="winner-card-body">
-                    <span class="winner-badge ${badgeCls}">${text}</span>
                     <div class="winner-title">${ev.judul_materi??'—'}</div>
                     <div class="winner-meta">${ev.peserta??'—'}</div>
                     ${ev.departemen?`<div class="winner-dept">${ev.departemen}</div>`:''}

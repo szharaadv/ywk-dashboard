@@ -107,7 +107,8 @@ $ppm_total = count(array_filter(
         .ev-photo img { position:absolute; inset:0; width:100%; height:100%; display:block; object-fit:cover; }
         .ev-noimg     { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:28px; }
         .ev-badge     { position:absolute; top:6px; right:6px; font-size:10px; font-weight:700; padding:3px 10px;
-                        border-radius:20px; box-shadow:0 1px 4px rgba(0,0,0,.2); white-space:nowrap; }
+                        border-radius:20px; box-shadow:0 1px 4px rgba(0,0,0,.2); white-space:nowrap;
+                        max-width:calc(100% - 12px); overflow:hidden; text-overflow:ellipsis; }
         .ev-info      { flex:1 0 auto; padding:6px 10px 0; }
         .ev-title     { font-size:12px; font-weight:700; color:var(--th-text); line-height:16px; height:32px; margin-bottom:2px;
                         overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow-wrap:anywhere; }
@@ -299,7 +300,7 @@ $ppm_total = count(array_filter(
                                 <div style="font-size:9px; font-weight:700; color:#374151; margin-bottom:4px; text-align:center;">AWARENESS RATIO</div>
                                 <div style="position:relative; height:170px;">
                                     <canvas id="chartAwareness"></canvas>
-                                    <div id="awareness-empty" style="display:none; position:absolute; inset:0; align-items:center; justify-content:center; text-align:center; font-size:11px; color:#9ca3af;">Data dari kaizen-dashboard.yadin.com<br>tidak bisa diambil</div>
+                                    <div id="awareness-empty" style="display:none; position:absolute; inset:0; align-items:center; justify-content:center; text-align:center; font-size:11px; color:#9ca3af;">Data from kaizen-dashboard.yadin.com<br>is unavailable</div>
                                 </div>
                             </div>
                             <div>
@@ -335,7 +336,7 @@ $ppm_total = count(array_filter(
                                 <option value="fy2026">FY2026</option>
                                 <option value="fy2027">FY2027</option>
                             </select>
-                            <button id="ito-capture" title="Capture / unduh foto grafik"
+                            <button id="ito-capture" title="Capture / download chart image"
                                 style="font-size:12px; line-height:1; border:1px solid #e5e7eb; border-radius:6px;
                                        background:#fff; cursor:pointer; padding:3px 7px;">📷</button>
                         </div>
@@ -1013,14 +1014,15 @@ fetch(API_BASE + 'overview_event.php')
 
         const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-        function rankBadge(rank) {
-            const r = parseInt(rank);
-            if (isNaN(r) || r <= 0) return { html:'', border:'var(--th-line)' };
-            const t      = r % 100;
-            const suffix = t >= 11 && t <= 13 ? 'th' : ({1:'st',2:'nd',3:'rd'}[r % 10] ?? 'th');
-            const medal  = {1:'🥇 ',2:'🥈 ',3:'🥉 '}[r] ?? '';
-            const bg     = {1:'#D0021B',2:'#374151',3:'#3B6D11'}[r] ?? '#185FA5';
-            return { html:`<span class="ev-badge" style="background:${bg};color:#fff;">${medal}${r}${suffix} Winner</span>`, border:bg };
+        // Label dari tabel ywk_event_rank; 99 / tidak dikenal = peserta, tanpa badge
+        function rankBadge(ev) {
+            const r = parseInt(ev.peringkat);
+            if (!(r > 0) || ev.peringkat_label === undefined || r >= 99 || (r > 3 && ev.peringkat_label === 'Participant')) {
+                return { html:'', border:'var(--th-line)' };
+            }
+            const medal = {1:'🥇',2:'🥈',3:'🥉'}[r] ?? '🎖';
+            const bg    = {1:'#D0021B',2:'#374151',3:'#3B6D11'}[r] ?? '#185FA5';
+            return { html:`<span class="ev-badge" style="background:${bg};color:#fff;">${medal} ${esc(ev.peringkat_label)}</span>`, border:bg };
         }
 
         function buildSlideshow(containerId, photos) {
@@ -1035,7 +1037,7 @@ fetch(API_BASE + 'overview_event.php')
 
             function render() {
                 const ev    = photos[idx];
-                const badge = rankBadge(ev.peringkat);
+                const badge = rankBadge(ev);
                 const src   = 'assets/img/' + encodeURIComponent(ev.foto ?? '');
                 wrap.innerHTML = `
                     <div class="ev-card" style="border-color:${badge.border};">

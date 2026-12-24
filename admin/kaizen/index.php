@@ -27,7 +27,7 @@ $kaizens = $db->query("
 $total = count($kaizens);
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <title>Kaizen Sheet — Admin YWK</title>
@@ -263,16 +263,16 @@ $total = count($kaizens);
     <div id="upload-alert" style="display:none;"></div>
 
     <?php if (isset($_GET['deleted'])): ?>
-        <div class="alert alert-success">✓ Data kaizen berhasil dihapus.</div>
+        <div class="alert alert-success">✓ Kaizen deleted.</div>
     <?php endif; ?>
     <?php if (isset($_GET['cleared'])): ?>
-        <div class="alert alert-success">✓ Semua data kaizen berhasil dihapus.</div>
+        <div class="alert alert-success">✓ All kaizen data deleted.</div>
     <?php endif; ?>
 
     <!-- Upload Card -->
     <div class="upload-card">
         <div style="font-size:13px; font-weight:700; color:#1a1a1a; margin-bottom:1rem;">
-            Upload Data Kaizen via Excel
+            Upload Kaizen Data via Excel
         </div>
 
         <!-- Steps -->
@@ -283,23 +283,23 @@ $total = count($kaizens);
                     <div class="step-title">Download Template</div>
                 </div>
                 <div class="step-desc">
-                    Download template Excel yang sudah ada header kolom yang benar.
-                    Jangan ubah nama kolom header.
+                    Download the Excel template with the correct column headers.
+                    Do not change the column order.
                 </div>
-                <a href="template.php" class="btn-download">⬇ Download Template Excel</a>
+                <a href="template.php" class="btn-download">⬇ Download Excel Template</a>
             </div>
 
             <div class="step">
                 <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
                     <div class="step-num">2</div>
-                    <div class="step-title">Isi Data di Excel</div>
+                    <div class="step-title">Fill in the Data in Excel</div>
                 </div>
                 <div class="step-desc">
-                    Isi data kaizen mulai dari baris ke-2. Kolom yang wajib diisi:
-                    <strong>Kaizen Theme, Section, Score, Status</strong>.
+                    Fill in kaizen data starting from row 2. Required columns:
+                    <strong>Proposed Idea, Dept, Total Score, Status</strong>.
                 </div>
                 <div style="margin-top:6px; font-size:10px; color:#6b7280;">
-                    Format Status: <strong>Implemented</strong>, <strong>Approved</strong>, atau <strong>Open</strong>
+                    Status format: <strong>Implemented</strong>, <strong>Approved</strong>, or <strong>Open</strong>
                 </div>
             </div>
 
@@ -309,9 +309,9 @@ $total = count($kaizens);
                     <div class="step-title">Upload File</div>
                 </div>
                 <div class="step-desc">
-                    Upload file Excel (.xlsx, .xls) atau CSV. Pilih mode upload:
-                    <strong>Append</strong> untuk menambah atau
-                    <strong>Replace</strong> untuk mengganti semua data lama.
+                    Save the Excel file as CSV, then upload it. Choose the upload mode:
+                    <strong>Append</strong> to add data or
+                    <strong>Replace</strong> to replace all existing data.
                 </div>
             </div>
         </div>
@@ -320,16 +320,16 @@ $total = count($kaizens);
         <div style="margin-bottom:10px;">
             <div style="font-size:11px; font-weight:700; color:#6b7280;
                         text-transform:uppercase; letter-spacing:0.04em; margin-bottom:6px;">
-                Mode Upload:
+                Upload Mode:
             </div>
             <div style="display:flex; gap:8px;">
                 <button type="button" class="mode-btn active append" data-mode="append"
                         onclick="setMode('append')">
-                    ➕ Append — Tambah ke data yang ada
+                    ➕ Append — Add to existing data
                 </button>
                 <button type="button" class="mode-btn replace" data-mode="replace"
                         onclick="setMode('replace')">
-                    🔄 Replace — Hapus semua & ganti baru
+                    🔄 Replace — Delete all & replace
                 </button>
             </div>
         </div>
@@ -338,8 +338,8 @@ $total = count($kaizens);
         <div class="upload-form" id="dropZone"
              onclick="document.getElementById('excelFile').click()">
             <div class="upload-icon">📊</div>
-            <div class="upload-title">Klik atau drag & drop file CSV di sini</div>
-            <div class="upload-sub">Format: .csv — Simpan Excel as CSV dulu — Maks 10MB</div>
+            <div class="upload-title">Click or drag & drop a CSV file here</div>
+            <div class="upload-sub">Format: .csv — Save Excel as CSV first — Max 10MB</div>
             <input type="file" id="excelFile" accept=".csv"
                    style="display:none" onchange="handleFile(this)">
             <div id="file-name"></div>
@@ -348,7 +348,7 @@ $total = count($kaizens);
         <div style="text-align:center; margin-top:10px;">
             <button type="button" class="btn-upload" id="btnUpload"
                     onclick="doUpload()">
-                ⬆ Upload & Simpan Data
+                ⬆ Upload & Save Data
             </button>
         </div>
     </div>
@@ -357,19 +357,19 @@ $total = count($kaizens);
     <div class="table-card">
         <div class="table-header">
             <div class="table-title">
-                Data Kaizen — <?= $total ?> kaizen
+                Kaizen Data — <?= $total ?> kaizen
             </div>
             <?php if ($total > 0): ?>
-            <form method="POST" onsubmit="return confirm('Hapus SEMUA data kaizen?')">
+            <form method="POST" onsubmit="return confirm('Delete ALL kaizen data?')">
                 <input type="hidden" name="delete_all" value="1">
-                <button type="submit" class="btn-danger">🗑 Hapus Semua</button>
+                <button type="submit" class="btn-danger">🗑 Delete All</button>
             </form>
             <?php endif; ?>
         </div>
 
         <?php if (empty($kaizens)): ?>
             <div class="empty-state">
-                📭 Belum ada data kaizen. Upload file Excel di atas untuk mulai.
+                📭 No kaizen data yet. Upload a CSV file above to start.
             </div>
         <?php else: ?>
         <div class="table-scroll">
@@ -415,9 +415,9 @@ $total = count($kaizens);
                     </td>
                     <td>
                         <form method="POST" style="display:inline"
-                              onsubmit="return confirm('Hapus data ini?')">
+                              onsubmit="return confirm('Delete this record?')">
                             <input type="hidden" name="delete_id" value="<?= $k['id'] ?>">
-                            <button type="submit" class="btn-del">Hapus</button>
+                            <button type="submit" class="btn-del">Delete</button>
                         </form>
                     </td>
                 </tr>
@@ -435,10 +435,10 @@ $total = count($kaizens);
     <div class="loading-box">
         <div class="loading-spinner"></div>
         <div style="font-size:13px; font-weight:600; color:#1a1a1a;">
-            Sedang memproses data...
+            Processing data...
         </div>
         <div style="font-size:11px; color:#6b7280; margin-top:4px;">
-            Mohon tunggu sebentar
+            Please wait a moment
         </div>
     </div>
 </div>
@@ -486,12 +486,12 @@ zone.addEventListener('drop', e => {
 
 function doUpload() {
     if (!selectedFile) {
-        alert('Pilih file Excel dulu!');
+        alert('Please select a CSV file first!');
         return;
     }
 
     if (uploadMode === 'replace') {
-        if (!confirm('Mode REPLACE akan menghapus semua data kaizen yang ada dan menggantinya dengan data baru. Lanjutkan?')) {
+        if (!confirm('REPLACE mode will delete all existing kaizen data and replace it with the new data. Continue?')) {
             return;
         }
     }
@@ -513,7 +513,7 @@ function doUpload() {
                 alertEl.innerHTML = `✓ ${res.message}`;
                 if (res.errors && res.errors.length > 0) {
                     alertEl.innerHTML += `<br><small style="color:#854F0B;">
-                        ⚠ ${res.errors.length} baris gagal: ${res.errors.join(', ')}
+                        ⚠ ${res.errors.length} rows failed: ${res.errors.join(', ')}
                     </small>`;
                 }
                 alertEl.style.display = 'block';
@@ -529,7 +529,7 @@ function doUpload() {
             document.getElementById('loadingOverlay').classList.remove('show');
             const alertEl = document.getElementById('upload-alert');
             alertEl.className = 'alert alert-danger';
-            alertEl.innerHTML = '✗ Terjadi kesalahan saat upload. Coba lagi.';
+            alertEl.innerHTML = '✗ An error occurred during upload. Please try again.';
             alertEl.style.display = 'block';
         });
 }

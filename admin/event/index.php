@@ -3,6 +3,7 @@ session_start();
 require_once '../config.php';
 requireAdminLogin();
 require_once __DIR__ . '/../../config/db.php';
+require_once __DIR__ . '/../../config/event_rank.php';
 $db = getDB();
 
 // Handle delete
@@ -16,17 +17,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_id'])) {
         if (file_exists($path)) unlink($path);
     }
     $db->prepare("DELETE FROM ywk_event WHERE id = ?")->execute([$id]);
+    pruneEventRanks($db);
     header('Location: index.php?deleted=1');
     exit;
 }
 
+$ranks  = getEventRanks($db);
 $events = $db->query("
     SELECT * FROM ywk_event
     ORDER BY tahun DESC, peringkat ASC
 ")->fetchAll();
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <title>YWK Event — Admin</title>
@@ -84,6 +87,7 @@ $events = $db->query("
         .rank-1 { background:#FDECEA; color:#D0021B; }
         .rank-2 { background:#f4f5f7; color:#555; }
         .rank-3 { background:#EAF3DE; color:#3B6D11; }
+        .rank-h { background:#E8F0FD; color:#185FA5; }
         .rank-n { background:#f4f5f7; color:#6b7280; }
 
         .alert-success { background:#EAF3DE; color:#3B6D11; padding:10px 14px; border-radius:8px; font-size:13px; }
@@ -107,51 +111,51 @@ $events = $db->query("
         <a href="../index.php" class="back-btn">← Back</a>
         <div class="topbar-title">YWK Event Management</div>
     </div>
-    <a href="create.php" class="btn">+ Tambah / Kelola Event</a>
+    <a href="create.php" class="btn">+ Add / Manage Events</a>
 </div>
 
 <div class="content">
 
     <?php if (isset($_GET['created'])): ?>
-        <div class="alert-success">✓ Event berhasil ditambahkan.</div>
+        <div class="alert-success">✓ Event added.</div>
     <?php endif; ?>
     <?php if (isset($_GET['deleted'])): ?>
-        <div class="alert-success">✓ Data event berhasil dihapus.</div>
+        <div class="alert-success">✓ Event deleted.</div>
     <?php endif; ?>
     <?php if (isset($_GET['updated'])): ?>
-        <div class="alert-success">✓ Data event berhasil diupdate.</div>
+        <div class="alert-success">✓ Event updated.</div>
     <?php endif; ?>
 
     <div class="card">
         <div class="card-header">
             <div class="card-title">
-                Semua Event — <?= count($events) ?> data
+                All Events — <?= count($events) ?>
             </div>
         </div>
 
         <?php if (empty($events)): ?>
             <div class="empty-state">
-                📭 Belum ada data event. Klik "+ Tambah / Kelola Event" untuk mulai.
+                📭 No events yet. Click "+ Add / Manage Events" to start.
             </div>
         <?php else: ?>
         <table>
             <thead>
                 <tr>
-                    <th>Foto</th>
-                    <th>Tahun</th>
-                    <th>Jenis</th>
-                    <th>Peringkat</th>
-                    <th>Judul Materi</th>
-                    <th>Peserta</th>
-                    <th>Departemen</th>
+                    <th>Photo</th>
+                    <th>Year</th>
+                    <th>Type</th>
+                    <th>Rank</th>
+                    <th>Material Title</th>
+                    <th>Participant</th>
+                    <th>Department</th>
                     <th></th>
                 </tr>
             </thead>
             <tbody>
                 <?php foreach ($events as $ev):
                     $r   = $ev['peringkat'];
-                    $cls = $r==1?'rank-1':($r==2?'rank-2':($r==3?'rank-3':'rank-n'));
-                    $lbl = $r==1?'Pemenang 1':($r==2?'Pemenang 2':($r==3?'Pemenang 3':'Peserta'));
+                    $cls = $r==1?'rank-1':($r==2?'rank-2':($r==3?'rank-3':($r>=4&&$r<99&&isset($ranks[(int) $r])?'rank-h':'rank-n')));
+                    $lbl = htmlspecialchars($ranks[(int) $r] ?? 'Participant');
                 ?>
                 <tr>
                     <td>
@@ -183,9 +187,9 @@ $events = $db->query("
                             Edit
                         </a>
                         <form method="POST" style="display:inline"
-                            onsubmit="return confirm('Hapus data ini?')">
+                            onsubmit="return confirm('Delete this event?')">
                             <input type="hidden" name="delete_id" value="<?= $ev['id'] ?>">
-                            <button type="submit" class="btn-del">Hapus</button>
+                            <button type="submit" class="btn-del">Delete</button>
                         </form>
                     </td>
                 </tr>

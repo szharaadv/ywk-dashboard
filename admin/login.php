@@ -28,12 +28,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 
-    $error = 'Username atau password salah.';
+    $error = 'Incorrect username or password.';
 }
 ?>
 
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <title>Admin Login — YWK Dashboard</title>
@@ -119,7 +119,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <form method="POST">
         <label class="form-label">Username</label>
         <input type="text" name="username" class="form-control"
-               placeholder="Username admin" required autofocus>
+               placeholder="Admin username" required autofocus>
         <label class="form-label">Password</label>
         <input type="password" name="password" class="form-control"
                placeholder="••••••••" required>

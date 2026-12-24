@@ -187,7 +187,7 @@ $bulan_fy = [
                     <div class="ka-chart-title">Awareness Ratio <span class="ka-chart-sub">*Click dept for details</span></div>
                 </div>
                 <div class="ka-chart-wrap"><canvas id="kaChartAwareness"></canvas>
-                <div id="ka-awareness-empty" style="display:none; position:absolute; inset:0; align-items:center; justify-content:center; text-align:center; font-size:11px; color:#9ca3af;">Data dari kaizen-dashboard.yadin.com<br>tidak bisa diambil</div></div>
+                <div id="ka-awareness-empty" style="display:none; position:absolute; inset:0; align-items:center; justify-content:center; text-align:center; font-size:11px; color:#9ca3af;">Data from kaizen-dashboard.yadin.com<br>is unavailable</div></div>
             </div>
 
             <!-- Category Tendency -->
